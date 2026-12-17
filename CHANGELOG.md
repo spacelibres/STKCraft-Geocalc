@@ -3,6 +3,16 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.4] - 2026-12-18
+
+### Added
+
+- Expand the language selector from two to 22 locales, including Traditional
+  Chinese and right-to-left Arabic, Persian and Hebrew. Load translations
+  on demand and preserve original scientific values and placeholders.
+- Check every translation catalog against the English source keys and
+  protect example dates and distance thresholds against translation errors.
+
 ## [0.2.3] - 2026-12-17
 
 ### Added

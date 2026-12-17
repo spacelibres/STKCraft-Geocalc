@@ -115,7 +115,7 @@ The workspace provides selectable, evidence-linked examples for all 13 geometry 
 
 ## Visual identity and languages
 
-The workspace and API reference support English and Simplified Chinese, six
+The workspace and API reference support 22 locales, six
 pinned spacelibre palettes and light/dark appearance. Preferences persist locally;
 `?lang=en` or `?lang=zh-CN` selects a locale explicitly. Original schemas, API
 identifiers, inputs and raw scientific results retain their contracts.

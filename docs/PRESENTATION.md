@@ -7,7 +7,7 @@ their original single ink, paths and mask geometry.
 
 ## User preferences
 
-The workspace and API reference support English and Simplified Chinese, light
+The workspace and API reference support 22 locales, light
 and dark appearance, and six official palettes. Controls persist selections
 under `stkcraft.presentation.v1`; `?lang=en` and `?lang=zh-CN` override the
 stored locale. Invalid settings fall back to English, dark mode and the first
@@ -18,7 +18,7 @@ content. Narrow layouts, keyboard focus and reduced motion are supported.
 Language selection applies to navigation, calculation-family descriptions,
 examples, timeline controls, result explanations and API reference prose.
 API identifiers and the original backend schema remain explicitly available
-in English. Chinese technical translation is pending native review; English
+in English. Localized technical translation is pending native review; English
 scientific contracts and original reference evidence remain authoritative.
 
 ## Scientific boundaries
@@ -51,3 +51,16 @@ cells before and after language switching and inspect desktop/narrow layouts.
 
 Screenshots in `docs/screenshots/vi` record the identified development version.
 They demonstrate presentation, not complete numerical or NASA-kernel parity.
+
+## Locale coverage
+
+The language selector follows the [LEOPNT](https://leopnt.cn/) locale list
+observed on 2026-12-18. The supported tags are
+`zh-CN`, `zh-TW`, `en`, `ja`, `ko`, `es`, `fr`, `de`, `it`, `pt`, `ru`, `ar`, `fa`, `he`, `hi`, `id`, `nl`, `pl`, `th`, `tr`, `uk`, `vi`.
+
+Use any listed tag in the URL, for example `?lang=ar` or `?lang=zh-TW`.
+Arabic, Persian and Hebrew use right-to-left layouts. Code and raw data
+retain their original order. Only the selected translation is loaded.
+The additional catalogs use machine translation of public interface strings
+and OpenCC for Traditional Chinese, with targeted terminology corrections.
+Native technical review is pending. No user data is sent for translation.

@@ -1,7 +1,37 @@
 /** Presentation-only preferences. Scientific values never pass through Intl. */
+export const languages=Object.freeze({
+  "zh-CN": "简体中文",
+  "zh-TW": "繁體中文",
+  "en": "English",
+  "ja": "日本語",
+  "ko": "한국어",
+  "es": "Español",
+  "fr": "Français",
+  "de": "Deutsch",
+  "it": "Italiano",
+  "pt": "Português",
+  "ru": "Русский",
+  "ar": "العربية",
+  "fa": "فارسی",
+  "he": "עברית",
+  "hi": "हिन्दी",
+  "id": "Bahasa Indonesia",
+  "nl": "Nederlands",
+  "pl": "Polski",
+  "th": "ไทย",
+  "tr": "Türkçe",
+  "uk": "Українська",
+  "vi": "Tiếng Việt"
+});
 export function normalizeLocale(value) {
- return /^zh(?:-|$)/i.test(String(value ?? '')) ? 'zh-CN' : 'en';
+ const [base,...parts]=String(value??'').toLowerCase().replaceAll('_','-').split('-');
+ if(base==='zh'){
+  if(parts.includes('hans'))return 'zh-CN';
+  return parts.some(part=>['tw','hk','mo','hant'].includes(part))?'zh-TW':'zh-CN';
+ }
+ return Object.hasOwn(languages,base)?base:'en';
 }
+export const direction=locale=>['ar','fa','he'].includes(locale)?'rtl':'ltr';
 export function resolvePreferences(query={},saved={},browser='en') {
  query=query&&typeof query==='object'?query:{};
  saved=saved&&typeof saved==='object'?saved:{};
@@ -11,7 +41,7 @@ export function resolvePreferences(query={},saved={},browser='en') {
  return {locale,mode,palette:Number.isInteger(candidate)&&candidate>=0&&candidate<6?candidate:0};
 }
 export function translateText(source,locale,messages={}) {
- if(locale!=='zh-CN'||typeof source!=='string')return source;
+ if(locale==='en'||typeof source!=='string')return source;
  const text=source.trim();
  if(Object.hasOwn(messages,text))return source.replace(text,()=>messages[text]);
  for(const [template,replacement] of Object.entries(messages)) {

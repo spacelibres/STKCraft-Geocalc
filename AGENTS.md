@@ -4,7 +4,7 @@
 
 Implement NASA NAIF/SPICE WebGeocalc computational behavior and the requested GeoCalc web workspace. NASA HTTP protocol compatibility and complete numerical parity remain unverified. Time is owned by STKCraft-time; do not edit that repository when only a handoff is authorized.
 
-Code comments, scientific contracts, examples, Agent Skills, changelogs and commit messages remain English. User-facing English and Simplified Chinese catalogs and localization tests may contain translated text. Preserve API identifiers, raw result values, numerical serialization and original evidence; localization must not alter calculation requests. Original external captures are evidence, not editable numerical expectations.
+Code comments, scientific contracts, examples, Agent Skills, changelogs and commit messages remain English. User-facing translation catalogs and localization tests may contain translated text. Preserve API identifiers, raw result values, numerical serialization and original evidence; localization must not alter calculation requests. Original external captures are evidence, not editable numerical expectations.
 
 For visual work use C:/Users/stone/.codex/skills/spacelibre-vi/SKILL.md and its approved source at https://github.com/spacelibres/vi. Backend/plain-text work does not require graphic changes.
 

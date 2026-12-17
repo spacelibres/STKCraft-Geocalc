@@ -25,7 +25,7 @@ test('React presentation translation preserves raw fields, code and request valu
 
 test('locale precedence and invalid persisted settings are deterministic',()=>{
  assert.equal(normalizeLocale('zh-Hans-CN'),'zh-CN');
- assert.equal(normalizeLocale('fr-FR'),'en');
+ assert.equal(normalizeLocale('fr-FR'),'fr');
  assert.deepEqual(resolvePreferences({lang:'zh-CN',mode:'light'},{locale:'en',mode:'dark',palette:0},'en'),{locale:'zh-CN',mode:'light',palette:0});
  assert.deepEqual(resolvePreferences({}, {locale:'invalid',mode:'broken',palette:999},'en-US'),{locale:'en',mode:'dark',palette:0});
  assert.deepEqual(resolvePreferences(null,null,'en'),{locale:'en',mode:'dark',palette:0});
@@ -47,5 +47,31 @@ test('official themes provide legible text and retain all contextual palette rol
   for(const key of ['text','uiMuted','uiPrimary','uiSecondary','uiSuccess','uiWarning','uiDanger'])for(const bg of ['background','panel']){
    const a=lum(roles[key]),b=lum(roles[bg]);assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,`${p.name} ${mode} ${key} on ${bg}`);
   }
+ }
+});
+
+import {languages,direction,normalizeLocale as normalize} from '../lib/presentation/core.mjs';
+test('all 22 locales preserve placeholders, scientific examples and raw values',()=>{
+ const load=locale=>JSON.parse(readFileSync(new URL('../lib/presentation/'+locale+'.json',import.meta.url)));
+ const keys=Object.keys(load('zh-CN')).sort();
+ assert.deepEqual(Object.keys(languages),'zh-CN zh-TW en ja ko es fr de it pt ru ar fa he hi id nl pl th tr uk vi'.split(' '));
+ assert.equal(normalize('zh-Hant-HK'),'zh-TW');
+ assert.equal(normalize('zh-Hans-TW'),'zh-CN');
+ assert.equal(normalize('pt_BR'),'pt');
+ assert.equal(normalize('../../fr'),'en');
+ for(const locale of Object.keys(languages)){
+  assert.equal(normalize(locale),locale);
+  assert.equal(direction(locale),['ar','he','fa'].includes(locale)?'rtl':'ltr');
+  if(locale==='en')continue;
+  const catalog=load(locale);
+  assert.deepEqual(Object.keys(catalog).sort(),keys);
+  for(const key of keys){
+   const value=catalog[key];
+   assert.ok(value.trim(),locale+' '+key);
+   const tokens=s=>(s.match(/\{[A-Za-z]+\}|400,000|2016|2017-01-01|J2000|PCK00011|NaifEt|TimeContext|ScientificContext/g)??[]).sort();
+   assert.deepEqual(tokens(value),tokens(key),locale+' '+key);
+  }
+  assert.equal(translateText('Language',locale,catalog),catalog.Language);
+  for(const raw of ['-0.000000001','536500868.6839298','2016-12-31T23:59:60.5Z','IAU_MOON'])assert.equal(translateText(raw,locale,catalog),raw);
  }
 });

@@ -24,3 +24,21 @@ button,a,input,select,summary{outline-offset:4px}button:focus-visible,a:focus-vi
 :root[data-theme=light] .scene-scrim{background:linear-gradient(0deg,color-mix(in srgb,var(--bg) 35%,transparent),transparent 40%)}
 
 .docs-shell{overflow-x:clip}.docs-content{min-width:0;flex:1}.api-fields>div{min-width:0;overflow-wrap:anywhere}.api-fields small>span{display:block;margin-bottom:4px}
+
+/* Scientific strings and chronological controls retain their source order. */
+[dir=rtl] :is(pre,code,input,textarea,[data-raw],.timeline,.brand){direction:ltr;unicode-bidi:isolate;text-align:left}
+[dir=rtl] :is(h1,h2,h3,p,button,label,summary){letter-spacing:normal}
+[dir=rtl] :is(.docs-sidebar,.sidebar){border-inline-end:1px solid var(--vi-uiLine);border-right:0}
+:where(.preferences,.presentation-controls) label{min-width:0;overflow-wrap:anywhere}
+:where(.preferences,.presentation-controls) select{min-width:0;max-inline-size:100%}
+h1,h2,h3,p,button{overflow-wrap:anywhere}
+@media(min-width:1101px){
+ .scene-note{max-width:calc(89% - min(382px,39%))}
+ .scene-note>div{min-width:0;overflow-wrap:anywhere}
+ [dir=rtl] .scene-axis{left:6%;bottom:40%}
+}
+@media(max-width:760px){
+ [dir=rtl] .sidebar{left:auto;right:-260px;transition-property:right}
+ [dir=rtl] .sidebar.open{right:0}
+ [dir=rtl] .nav-close{left:14px;right:auto}
+}
