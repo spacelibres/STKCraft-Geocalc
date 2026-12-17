@@ -43,6 +43,9 @@ def check(staged: bool=False, require_gate: bool=False) -> list[str]:
     failures=[]
     package=tomllib.loads((ROOT/'Cargo.toml').read_text())['package']
     version=package['version']
+    web_release=ROOT/'web/lib/release.json'
+    if web_release.is_file() and json.loads(web_release.read_text())['version']!=version:
+        failures.append('Web engine version differs from the crate version')
     failures.extend(validate_increment(None,version))
     lock=tomllib.loads((ROOT/'Cargo.lock').read_text())
     own=[p for p in lock['package'] if p['name']==package['name']]

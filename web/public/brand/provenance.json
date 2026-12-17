@@ -1,0 +1,10 @@
+{
+  "source": "https://github.com/spacelibres/vi",
+  "commit": "b9d766e3eb4dd8cef87d97f5792703ecab24a2b2",
+  "version": "1.5.34",
+  "files": {
+    "horizontal-white.svg": "32c21bb11f3795cbc16f63c0a692ead60605165bd94595ef97cce42175c4237d",
+    "horizontal-navy.svg": "4fe97d3b03084b792971d11091c3bacfb2de2690d60cbb363a271f909b7a6eb4",
+    "palettes.json": "84fd3783077719b9a7cc1975ecefdbbac5f7b665475a29254ae072f26bb6e6c1"
+  }
+}

@@ -47,3 +47,4 @@ docs/reference/wgc-finders/*.json -text -whitespace
 *.tsc -whitespace
 *.tls -whitespace
 *.ti -whitespace
+web/public/brand/** -text -whitespace

@@ -19,6 +19,15 @@
 
 ## GeoCalc workspace
 
+The workspace supports English and Simplified Chinese with persistent language,
+light/dark appearance and six pinned spacelibre VI palettes. See
+[presentation and numerical boundaries](docs/PRESENTATION.md) and
+[Webhook operations](docs/WEBHOOKS.md).
+
+[![Bilingual workspace](docs/screenshots/vi/geocalc-zh-dark.jpg)](docs/screenshots/vi/geocalc-zh-dark.jpg)
+
+[![Bilingual API reference](docs/screenshots/vi/api-zh-dark.jpg)](docs/screenshots/vi/api-zh-dark.jpg)
+
 The GeoCalc web workspace brings the geometry and time libraries into one
 interactive view. It provides a solar-system scene, example calculations,
 result visualizations, an event timeline, and a browsable API reference.
@@ -52,13 +61,13 @@ option-level conformance remains open; see the gap register above.
 The crate requires Rust 1.75 or newer and uses `std`.
 
 ```sh
-cargo add stkcraft-geocalc@=0.2.2
-cargo install stkcraft-geocalc --version 0.2.2 --locked --features mcp --bins
+cargo add stkcraft-geocalc@=0.2.3
+cargo install stkcraft-geocalc --version 0.2.3 --locked --features mcp --bins
 ```
 
 ```toml
 [dependencies]
-stkcraft-geocalc = "=0.2.2"
+stkcraft-geocalc = "=0.2.3"
 ```
 
 The optional `mcp` feature installs `stkcraft-geocalc-mcp` alongside
@@ -74,7 +83,7 @@ sets the linker mode in `.cargo/config.toml`. Cargo registry installation and
 downstream library projects must supply their own configuration:
 
 ```powershell
-cargo install stkcraft-geocalc --version 0.2.2 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
+cargo install stkcraft-geocalc --version 0.2.3 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
 ```
 
 See [the numerical profile](docs/NUMERICS.md#windows-runtime-profile) for library

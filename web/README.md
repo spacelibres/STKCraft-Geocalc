@@ -112,3 +112,12 @@ Live calls require Python 3 and use its standard HTTPS transport, including syst
 ## Guided examples
 
 The workspace provides selectable, evidence-linked examples for all 13 geometry calculators and 11 event finders, plus four time examples. Loading an example fills its parameters and exact recorded search window; press Calculate for a fresh local result and the available NASA comparison. Archived native event intervals are provided for reference, and depend on the recorded kernel context. Cassini instrument cases explicitly require mission SPK, FK, CK, SCLK and IK kernels. The NASA live comparison is not implemented for every operation. Successful state and surface-point calculations display their returned components in a separate normalized three-dimensional vector view. Angular results use schematic rays with the computed angle. Finder results display the returned intervals on the timeline; moving the timeline within the search window retains the result. During playback, the scene retains its last completed position and trajectory frame until a matching new frame is ready. If the displayed scene lags the timeline, its ET is shown explicitly. Other operations display their returned values until their spatial illustrations are implemented. Diagram scales, endpoint markers and orientation do not change numerical results. Changing inputs invalidates the corresponding result display.
+
+## Visual identity and languages
+
+The workspace and API reference support English and Simplified Chinese, six
+pinned spacelibre palettes and light/dark appearance. Preferences persist locally;
+`?lang=en` or `?lang=zh-CN` selects a locale explicitly. Original schemas, API
+identifiers, inputs and raw scientific results retain their contracts.
+Run `npm run test:presentation` for translation and contrast guards. See
+[the presentation contract](../docs/PRESENTATION.md) for scope and provenance.

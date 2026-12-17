@@ -3,6 +3,26 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.3] - 2026-12-17
+
+### Added
+
+- Add English and Simplified Chinese presentation for the workspace, tested
+  examples, timeline, result explanations and API reference, with English fallback.
+- Add persistent light/dark appearance and six official spacelibre palettes,
+  pinned brand provenance, keyboard focus states and responsive presentation.
+- Add tests proving translation preserves raw result values, code and input
+  values, and add secret-safe GitHub Webhook delivery/configuration audits.
+
+### Changed
+
+- Apply contextual VI roles to interface colors and 3D backgrounds/result vectors
+  while preserving the requested STKCraft albatross and natural body colors.
+- Keep machine identifiers, original schemas and reference evidence explicit.
+  Synchronize the displayed engine version with checked release metadata.
+
+- Update geometry and web-time lockfiles to published STKCraft-time 0.2.5 while retaining the compatible dependency range.
+
 ## [0.2.2] - 2026-11-13
 
 ### Fixed

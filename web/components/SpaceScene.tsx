@@ -1,5 +1,8 @@
 'use client';
 import {useEffect,useRef} from 'react';
+import {usePresentation,Localized} from './Presentation';
+import {themeRoles} from '../lib/presentation/core.mjs';
+import palettes from '../public/brand/palettes.json';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -10,11 +13,13 @@ const toScene=(v:[number,number,number])=>new THREE.Vector3(v[0],v[2],-v[1]);
 // Equatorial radii in km, from NAIF pck00011.tpc. Bodies are spheres for the display.
 const radii={sun:695700,earth:6378.1366,moon:1737.4};
 export default function SpaceScene({data,view,trajectories,resultVector}:{data:SceneData|null;view:View;trajectories:TrajectoryData|null;resultVector:[number,number,number]|null}) {
+ const {preferences}=usePresentation();
+ const theme=themeRoles(palettes[preferences.palette].colors,preferences.mode);
  const mount=useRef<HTMLDivElement>(null);
  const active=useRef<{scene:THREE.Scene;camera:THREE.PerspectiveCamera;renderer:THREE.WebGLRenderer;controls:OrbitControls;sun:THREE.Mesh;earth:THREE.Mesh;moon:THREE.Mesh;light:THREE.DirectionalLight;markers:THREE.Points;traces:THREE.Group;result:THREE.Group;initialized:boolean;view:View|null}|null>(null);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
-  const scene=new THREE.Scene();scene.background=new THREE.Color('#080e1b');
+  const scene=new THREE.Scene();scene.background=new THREE.Color(theme.background);
   const camera=new THREE.PerspectiveCamera(36,1,.00001,10000);
   const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
   const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=.0001;controls.maxDistance=200;
@@ -37,15 +42,16 @@ export default function SpaceScene({data,view,trajectories,resultVector}:{data:S
  },[]);
  useEffect(()=>{
   const a=active.current;if(!a)return;
+  a.scene.background=new THREE.Color(theme.background);
   while(a.result.children.length){const object=a.result.children[0] as THREE.Mesh|THREE.Line;a.result.remove(object);object.geometry.dispose();const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(material=>material.dispose());}
   a.result.visible=view==='result-vector'&&resultVector!==null;
   if(a.result.visible&&resultVector){
    a.sun.visible=a.earth.visible=a.moon.visible=a.markers.visible=a.traces.visible=false;
    const direction=toScene(resultVector).normalize(),endpoint=direction.clone().multiplyScalar(8);
-   a.result.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),endpoint]),new THREE.LineBasicMaterial({color:'#a5f5ca'})));
-   const observer=new THREE.Mesh(new THREE.SphereGeometry(.18,24,16),new THREE.MeshBasicMaterial({color:'#60cce2'}));a.result.add(observer);
-   const target=new THREE.Mesh(new THREE.SphereGeometry(.24,24,16),new THREE.MeshBasicMaterial({color:'#ffe0a2'}));target.position.copy(endpoint);a.result.add(target);
-   const head=new THREE.Mesh(new THREE.ConeGeometry(.13,.38,20),new THREE.MeshBasicMaterial({color:'#a5f5ca'}));head.position.copy(endpoint).addScaledVector(direction,-.42);head.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);a.result.add(head);
+   a.result.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),endpoint]),new THREE.LineBasicMaterial({color:theme.uiPrimary})));
+   const observer=new THREE.Mesh(new THREE.SphereGeometry(.18,24,16),new THREE.MeshBasicMaterial({color:theme.uiSecondary}));a.result.add(observer);
+   const target=new THREE.Mesh(new THREE.SphereGeometry(.24,24,16),new THREE.MeshBasicMaterial({color:theme.accent}));target.position.copy(endpoint);a.result.add(target);
+   const head=new THREE.Mesh(new THREE.ConeGeometry(.13,.38,20),new THREE.MeshBasicMaterial({color:theme.uiPrimary}));head.position.copy(endpoint).addScaledVector(direction,-.42);head.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);a.result.add(head);
    if(!a.initialized||a.view!==view){const midpoint=endpoint.clone().multiplyScalar(.5);let normal=new THREE.Vector3().crossVectors(direction,new THREE.Vector3(0,1,0)).normalize();if(normal.lengthSq()<.01)normal=new THREE.Vector3(0,0,1);a.camera.position.copy(midpoint).addScaledVector(normal,Math.max(22,14/a.camera.aspect));a.controls.target.copy(midpoint);a.camera.lookAt(midpoint);a.controls.update();a.initialized=true;a.view=view;}
    return;
   }
@@ -78,6 +84,6 @@ export default function SpaceScene({data,view,trajectories,resultVector}:{data:S
    if(cameraDirection.lengthSq()<.01)cameraDirection=new THREE.Vector3(0,0,1);
    a.camera.position.copy(midpoint).addScaledVector(cameraDirection,Math.max(22,(view==='solar-system'?28:14)/a.camera.aspect));a.controls.target.copy(midpoint);a.camera.lookAt(midpoint);a.controls.update();a.initialized=true;a.view=view;
   }
- },[data,view,trajectories,resultVector]);
- return <div className="space-canvas" ref={mount} aria-label={view==='result-vector'?'Computed vector in three-dimensional space':'Solar system positions calculated from SPICE; barycenter markers indicate position only'}/>;
+ },[data,view,trajectories,resultVector,preferences.palette,preferences.mode]);
+ return <Localized><div className="space-canvas" ref={mount} aria-label={view==='result-vector'?'Computed vector in three-dimensional space':'Solar system positions calculated from SPICE; barycenter markers indicate position only'}/></Localized>;
 }

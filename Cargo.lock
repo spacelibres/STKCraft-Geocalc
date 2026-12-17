@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "stkcraft-geocalc"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "serde_json",
  "stkcraft-time",
@@ -90,9 +90,9 @@ dependencies = [
 
 [[package]]
 name = "stkcraft-time"
-version = "0.2.0"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "954c900d860e30310856f10093ef4188cc370eefd20c42886a19498a1ad7fb4b"
+checksum = "fbad7037831207aef384e63cbaac9930ebadf35ced9e44be80f57dc857e46845"
 dependencies = [
  "libm",
 ]

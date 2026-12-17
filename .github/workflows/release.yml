@@ -152,6 +152,7 @@ jobs:
           (dest / 'web/public').mkdir(parents=True)
           shutil.copy2('web/README.md', dest / 'web/README.md')
           shutil.copy2('web/public/albatross.svg', dest / 'web/public/albatross.svg')
+          shutil.copytree('web/public/brand', dest / 'web/public/brand')
           archive = 'stkcraft-geocalc-' + os.environ['GITHUB_REF_NAME'] + '-' + os.environ['ARTIFACT_PLATFORM']
           shutil.make_archive(archive, 'zip' if os.name == 'nt' else 'gztar', root_dir=dest)
       - name: Upload platform archive

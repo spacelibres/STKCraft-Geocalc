@@ -1,6 +1,6 @@
 {
   "name": "stkcraft-webgeocalc",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
@@ -8,6 +8,7 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test:integration": "node --test tests/integration.mjs",
+    "test:presentation": "node --test tests/presentation.test.mjs",
     "test:scene": "node --test tests/examples.test.mjs tests/scene.test.mjs tests/result-visualization.test.mjs tests/scene-snapshot.test.mjs"
   },
   "dependencies": {

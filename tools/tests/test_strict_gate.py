@@ -117,6 +117,20 @@ class ReferenceProvenance(unittest.TestCase):
             self.assertTrue(gate.audit_reference_files(self.manifest,self.root))
 
 class SourceInventory(unittest.TestCase):
+    def test_web_presentation_is_hashed_but_generated_dependencies_are_not(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/'Cargo.toml').write_text('metadata')
+            for name in ['web/components/View.tsx','web/lib/locale.json','web/node_modules/dependency/index.ts','web/.next/types/routes.d.ts','web/native/target/generated.rs']:
+                path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('source')
+            dependency=root/'registry';(dependency/'src').mkdir(parents=True)
+            (dependency/'Cargo.toml').write_text('dependency');(dependency/'src/lib.rs').write_text('source')
+            with patch.object(gate,'ROOT',root),patch.object(gate,'time_dependency',return_value={'version':'0.2.0','manifest_path':str(dependency/'Cargo.toml')}):
+                inventory={key.replace('\\','/'):value for key,value in gate.source_manifest().items()}
+            self.assertIn('web/components/View.tsx',inventory)
+            self.assertIn('web/lib/locale.json',inventory)
+            self.assertFalse(any('node_modules' in key or '/.next/' in key or '/target/' in key for key in inventory))
+
     def test_generated_python_cache_is_not_source_but_original_captures_are(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

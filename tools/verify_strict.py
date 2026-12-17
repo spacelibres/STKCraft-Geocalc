@@ -214,10 +214,19 @@ def time_dependency(allow_local: bool = False) -> dict:
 
 
 
+def web_source_files(root: Path) -> list[Path]:
+    files=[]
+    for current,subdirs,names in os.walk(root/'web'):
+        subdirs[:]=[name for name in subdirs if name not in ('node_modules','.next','target','__pycache__','.git')]
+        files.extend(Path(current)/name for name in names
+                     if Path(name).suffix in ('.rs','.ts','.tsx','.css','.json','.mjs','.svg','.md','.toml','.lock','.py') or name=='.gitignore')
+    return sorted(files)
+
 def source_manifest(allow_local: bool = False) -> dict[str,str]:
     files = [p for directory in ['src','tests','tools','.github','.agents'] for p in sorted((ROOT/directory).rglob('*'))
              if p.is_file() and p.suffix in ['.rs','.py','.c','.csv','.tpc','.tf','.ti','.bsp','.bpc','.bc','.tsc','.tls','.bds','.dsk','.txt','.json','.md','.yml','.yaml']]
     files += [ROOT/'Cargo.toml']
+    files += web_source_files(ROOT)
     if (ROOT/'Cargo.lock').is_file(): files.append(ROOT/'Cargo.lock')
     files += [p for p in sorted((ROOT/'docs').rglob('*')) if p.is_file()]
     files += [p for p in [ROOT/'.cargo/config.toml'] if p.is_file()]

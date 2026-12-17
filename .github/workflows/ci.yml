@@ -27,7 +27,7 @@ jobs:
       - run: npm run typecheck --prefix web
       - run: npm run build --prefix web
       - name: Test examples and result presentation
-        run: node --test web/tests/examples.test.mjs web/tests/result-visualization.test.mjs web/tests/scene-snapshot.test.mjs
+        run: node --test web/tests/examples.test.mjs web/tests/result-visualization.test.mjs web/tests/scene-snapshot.test.mjs web/tests/presentation.test.mjs
       - name: Test NASA comparison serialization
         run: python web/tests/test_nasa_compare.py
 
