@@ -99,3 +99,21 @@ unseen inputs.
 ## Limits
 
 Every equality claim is limited to the actual reference corpus, environment and data. Build success on a new platform is not evidence of bit equality. The accuracy of an SPK, PCK, CK or DSK data product is independent of arithmetic reproduction. Full option-level certification remains open in [the gap register](STRICT_REMAINING_GAPS.md).
+
+## Portable OSCLTX half chords
+
+Set STKCRAFT_ORBIT_ASIN=portable before process startup. The first call to
+orbit::orbit_asin_profile or the orbital half-chord routine fixes the choice.
+Use wgc_geometry --orbit-asin-profile to inspect it. An unset or unrecognized
+value selects native math. The selector is independent of the R3 profile.
+For the combined CI profile build with mcp,wgc-glibc-rotation and also set
+STKCRAFT_WGC_GLIBC_ROT3=1. Both profiles are opt-in.
+
+The portable calculation uses the positive-term inverse sine series on
+the half chord selected by VSEP for inclination and periapsis. It retains
+a low component using fused product residuals and compensated summation.
+The 112 recurrence steps have a bounded truncation tail on this domain.
+No claim of universal correct rounding follows from this bound. The path
+costs more arithmetic than native asin and does not change atan2, pow,
+hyperbolic functions or general-purpose vector operations. See the
+[acceptance plan](science/PLAN.md) for the controls and their scope.

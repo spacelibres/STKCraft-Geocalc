@@ -50,6 +50,10 @@ fn main() {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let arguments: Vec<String> = std::env::args().collect();
     let mode = arguments.get(1).map(String::as_str).unwrap_or("");
+    if mode == "--orbit-asin-profile" {
+        println!("{}", stkcraft_geocalc::orbit::orbit_asin_profile());
+        return Ok(());
+    }
     if mode == "--rotation-profile" {
         println!("{}", stkcraft_geocalc::rotation_math_profile());
         return Ok(());

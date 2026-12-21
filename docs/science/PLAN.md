@@ -45,6 +45,39 @@ Preserve raw evidence. A missing input, failed request or skipped test cannot pa
    and kernel hashes, runtime, field, original value and actual value. Keep
    unknowns open. Requalify after any source, compiler or kernel change.
 
+## SCI-016 through SCI-019 — deterministic math and degeneracy
+
+- SCI-016 checks 1,045 half chords, including the N0067 Moon input and its
+  adjacent doubles. tools/capture_half_chords.py checks inverse rounding
+  by evaluating sine at adjacent binary64 midpoints using 110-digit
+  decimal arithmetic. The host inverse sine only seeds the bracket.
+  For x below 2^-27 the reference returns x directly.
+- SCI-017 uses tools/capture_orbit_edges.py with N0067 OSCLTX. Cross two
+  radii, three radial velocities, seven transverse velocities, three
+  normal velocities and three GM values. Windows compares all 12 fields
+  of 60 successful cases, 66 degenerate cases and 252 mass errors.
+- SCI-018 compares 1,287 [finder requests](finder-products-n0067.json).
+  These include 252 point/sphere separation cases, 36 occultations,
+  378 identity collisions, 189 illumination searches and 432 distance
+  window products. The last group crosses nine corrections, complement,
+  three adjustments, two filter settings and four duration units.
+  Check 2,203 intervals, 19 empty responses and 462 exact errors. Some
+  cases recur in the first matrix. Do not sum the suites as unique inputs.
+- SCI-019 retains the native display replay and adds a separate portable
+  regression check on all three CI platforms. [Raw controls](portable-24.json)
+  come from the Ubuntu artifact of [0.2.9 CI](https://github.com/spacelibres/STKCraft-Geocalc/actions/runs/50798512414).
+  Each entry records the row, field and either a binary64 hex value or
+  literal text. The 138 numbers and five strings test reproducibility.
+  Only the separate N0067 and NASA captures provide independent references.
+  The Moon periapsis control is also checked directly against Linux N0067.
+  Native Windows retains its recorded result.
+
+Run cargo test --locked --all-features --test orbit_edges and
+cargo test --locked --all-features --lib inverse_sine_midpoint_checks.
+After the strict gate run the additional checks below. Other shapes,
+DSK histories, dynamic frame combinations and general transcendental
+function agreement remain open.
+
 ## SCI-011 through SCI-015 — boundary and platform acceptance
 
 Use the [1,128-request reference](boundary-n0067.json) with DE442 and the
@@ -107,6 +140,8 @@ python web/tests/test_nasa_compare.py
 python tools/verify_strict.py
 python tools/verify_state_sweep.py
 python tools/verify_boundary_matrix.py --native --bin-dir target/strict-verification/cargo/release
+python tools/verify_finder_products.py --native --bin-dir target/strict-verification/cargo/release
+python tools/verify_wgc_examples.py --portable --bin-dir target/strict-verification/cargo/release
 cargo build --release --locked --manifest-path web/native/Cargo.toml
 python tools/verify_science.py --bin-dir target/strict-verification/cargo/release
 python tools/verify_wgc_examples.py --bin-dir target/strict-verification/cargo/release

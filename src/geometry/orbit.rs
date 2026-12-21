@@ -75,9 +75,11 @@ impl GmSource {
             Self::Custom(gm) => gm,
         };
         if !gm.is_finite() || gm <= 0.0 {
-            return Err(GeoError::BadSearch(
-                "gravitational parameter must be finite and positive",
-            ));
+            return Err(GeoError::BadSearch(if gm.is_finite() {
+                "SPICE(NONPOSITIVEMASS)"
+            } else {
+                "gravitational parameter must be finite"
+            }));
         }
         Ok(gm)
     }
@@ -133,9 +135,11 @@ pub fn osculating_elements(
 /// conventions.
 pub fn elements_from_state(state: &State, gm: f64) -> Result<OsculatingElements, GeoError> {
     if gm <= 0.0 || !gm.is_finite() {
-        return Err(GeoError::BadSearch(
-            "gravitational parameter must be positive",
-        ));
+        return Err(GeoError::BadSearch(if gm.is_finite() {
+            "SPICE(NONPOSITIVEMASS)"
+        } else {
+            "gravitational parameter must be finite"
+        }));
     }
 
     if state
@@ -151,13 +155,13 @@ pub fn elements_from_state(state: &State, gm: f64) -> Result<OsculatingElements,
     let rmag = norm(r);
     let vmag = norm(v);
     if rmag == 0.0 || vmag == 0.0 {
-        return Err(GeoError::BadSearch("zero position or velocity"));
+        return Err(GeoError::BadSearch("SPICE(DEGENERATECASE)"));
     }
 
     let h = cross(r, v);
     let hmag = norm(h);
     if hmag == 0.0 {
-        return Err(GeoError::BadSearch("position and velocity are parallel"));
+        return Err(GeoError::BadSearch("SPICE(DEGENERATECASE)"));
     }
 
     let mut node = [-h[1], h[0], 0.0];
@@ -276,6 +280,27 @@ pub fn elements_from_state(state: &State, gm: f64) -> Result<OsculatingElements,
     })
 }
 
+/// Process-wide inverse sine selection for the two OSCLTX vector angles.
+/// Set STKCRAFT_ORBIT_ASIN=portable before the first call to select it.
+pub fn orbit_asin_profile() -> &'static str {
+    static PROFILE: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
+    PROFILE.get_or_init(|| {
+        if std::env::var("STKCRAFT_ORBIT_ASIN").as_deref() == Ok("portable") {
+            "portable"
+        } else {
+            "native"
+        }
+    })
+}
+
+fn half_chord_asin(x: f64) -> f64 {
+    if orbit_asin_profile() == "portable" {
+        crate::orbit_asin::evaluate(x)
+    } else {
+        x.asin()
+    }
+}
+
 fn vsep(a: [f64; 3], b: [f64; 3]) -> f64 {
     if norm(a) == 0.0 || norm(b) == 0.0 {
         return 0.0;
@@ -284,9 +309,9 @@ fn vsep(a: [f64; 3], b: [f64; 3]) -> f64 {
     let b = unit(b);
     let d = dot(a, b);
     if d > 0.0 {
-        2.0 * (norm(subtract(a, b)) * 0.5).asin()
+        2.0 * half_chord_asin(norm(subtract(a, b)) * 0.5)
     } else if d < 0.0 {
-        PI - 2.0 * (norm(add(a, b)) * 0.5).asin()
+        PI - 2.0 * half_chord_asin(norm(add(a, b)) * 0.5)
     } else {
         PI / 2.0
     }

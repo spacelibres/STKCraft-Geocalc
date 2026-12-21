@@ -89,6 +89,8 @@ pub use geometry::{
 #[cfg(feature = "wgc-glibc-rotation")]
 #[path = "numerics/glibc_trig.rs"]
 mod glibc_trig;
+#[path = "numerics/orbit_asin.rs"]
+mod orbit_asin;
 mod search;
 pub use search::{finder, gf_constraints};
 

@@ -69,6 +69,14 @@ jobs:
           cargo build --locked --release --features mcp --bins
           python tools/verify_wgc_examples.py
           python tools/verify_boundary_matrix.py
+          python tools/verify_finder_products.py
+      - name: Check portable orbit math and raw example values
+        if: runner.os != 'Windows'
+        run: |
+          cargo build --locked --release --features mcp,wgc-glibc-rotation --bins
+          cargo test --locked --release --features wgc-glibc-rotation --lib inverse_sine_midpoint_checks
+          cargo test --locked --release --features wgc-glibc-rotation --test orbit_edges portable_periapsis_linux_n0067
+          python tools/verify_wgc_examples.py --portable
       - name: Preserve platform display comparisons
         if: always() && runner.os != 'Windows'
         uses: actions/upload-artifact@v4
@@ -77,6 +85,8 @@ jobs:
           path: |
             target/strict-verification/contract-24.json
             target/strict-verification/boundaries.json
+            target/strict-verification/finder-products.json
+            target/strict-verification/portable-24.json
           if-no-files-found: error
       # Only the Windows job below runs the native exactness acceptance gate.
       # Successful portable builds do not establish bitwise numerical parity.
@@ -121,6 +131,8 @@ jobs:
       - run: python tools/verify_wgc_examples.py --bin-dir target/strict-verification/cargo/release
       - name: Recompute the boundary matrix and compare release bits
         run: python tools/verify_boundary_matrix.py --native --bin-dir target/strict-verification/cargo/release
+      - run: python tools/verify_finder_products.py --native --bin-dir target/strict-verification/cargo/release
+      - run: python tools/verify_wgc_examples.py --portable --bin-dir target/strict-verification/cargo/release
       - name: Preserve the exact Windows binaries exercised by the Release tests
         uses: actions/upload-artifact@v4
         with:

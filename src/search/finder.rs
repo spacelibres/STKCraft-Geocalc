@@ -657,6 +657,9 @@ pub fn find_distance(
     reference: f64,
     options: FinderOptions,
 ) -> Result<Vec<Interval>, GeoError> {
+    if target == observer {
+        return Err(GeoError::BadSearch("SPICE(BODIESNOTDISTINCT)"));
+    }
     search_scalar_with_decreasing(
         |et| {
             Ok(norm(
@@ -686,6 +689,9 @@ pub fn find_range_rate(
     reference: f64,
     options: FinderOptions,
 ) -> Result<Vec<Interval>, GeoError> {
+    if target == observer {
+        return Err(GeoError::BadSearch("SPICE(BODIESNOTDISTINCT)"));
+    }
     search_scalar_with_decreasing(
         |et| {
             let state = kernel.state_corrected(target, observer, et, abcorr)?.state;

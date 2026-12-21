@@ -106,6 +106,7 @@ impl fmt::Display for GeoError {
                     "SPICE(BODIESNOTDISTINCT)"
                         | "SPICE(INVALIDFRAME)"
                         | "SPICE(DEGENERATECASE)"
+                        | "SPICE(NONPOSITIVEMASS)"
                         | "SPICE(INVALIDOPTION)"
                         | "SPICE(EMPTYSTRING)"
                 ) =>

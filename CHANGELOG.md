@@ -3,6 +3,26 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.10] - 2026-12-21
+
+### Fixed
+
+- Reject coincident targets and observers before distance and range-rate
+  searches. All seven scalar relations now return SPICE(BODIESNOTDISTINCT)
+  instead of an empty window, an interval or a spurious extremum.
+- Return SPICE(NONPOSITIVEMASS) and SPICE(DEGENERATECASE) for finite
+  nonpositive GM and degenerate orbital states in CSPICE validation order.
+
+### Added
+
+- Select portable half-chord inverse sine for OSCLTX vector angles with
+  STKCRAFT_ORBIT_ASIN=portable. Native math remains the default. Check
+  the selected profile with wgc_geometry --orbit-asin-profile.
+- Add 1,045 inverse sine rounding checks, 378 orbital state cases and
+  1,287 finder requests. Compare raw portable fields for the 24 web
+  examples against a separate Linux regression control. Full option and
+  cross-platform parity remain unverified.
+
 ## [0.2.9] - 2026-12-21
 
 ### Fixed

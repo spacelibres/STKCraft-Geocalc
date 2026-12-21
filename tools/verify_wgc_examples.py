@@ -41,10 +41,35 @@ def context(fov):
     return kernels
 
 
+def encode(value):
+    try:
+        return float(value).hex()
+    except ValueError:
+        return value
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, default=Path("target/release"))
-    binary = parser.parse_args().bin_dir / "stkcraft-geocalc-mcp"
+    parser.add_argument("--portable", action="store_true")
+    args = parser.parse_args()
+    binary = args.bin_dir / "stkcraft-geocalc-mcp"
+    if args.portable:
+        import subprocess
+
+        os.environ.update(STKCRAFT_ORBIT_ASIN="portable", STKCRAFT_WGC_GLIBC_ROT3="1")
+        geometry = args.bin_dir / (
+            "wgc_geometry.exe" if os.name == "nt" else "wgc_geometry"
+        )
+        for flag, expected in [
+            ("--rotation-profile", "glibc-fma-r3"),
+            ("--orbit-asin-profile", "portable"),
+        ]:
+            if (
+                subprocess.check_output([str(geometry), flag], text=True).strip()
+                != expected
+            ):
+                raise ValueError("Portable math selection failed for " + flag)
     captures = ROOT / "docs/reference/wgc-live-24"
     hashes = dict(
         line.split()[::-1]
@@ -91,9 +116,18 @@ def main():
                 raise ValueError("Damaged table accepted for " + op)
         report[op] = c.compare(op, local, remote, p)
         print(op, report[op]["status"], len(report[op]["cells"]))
-    out = ROOT / "target/strict-verification/contract-24.json"
+    filename = "portable-24.json" if args.portable else "contract-24.json"
+    out = ROOT / "target/strict-verification" / filename
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, indent=2))
+    if args.portable:
+        expected = json.loads((ROOT / "docs/science/portable-24.json").read_bytes())
+        actual = {
+            op: [[c["row"], c["field"], encode(c["local"])] for c in r["cells"]]
+            for op, r in report.items()
+        }
+        if actual != expected:
+            raise ValueError("Portable raw fields differ from the Linux 0.2.9 control")
     if (
         any(
             r["status"] != "display_match" or not r["cells"] or r["unmapped"]
