@@ -1,9 +1,11 @@
 {
   "name": "stkcraft-webgeocalc",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
+    "prebuild": "node prepare-fov.mjs",
+    "predev": "node prepare-fov.mjs",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",

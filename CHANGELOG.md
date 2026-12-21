@@ -3,6 +3,19 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.7] - 2026-12-21
+
+### Fixed
+
+- Prepare and verify the seven pinned Cassini kernels before default web
+  builds and development startup in web 0.1.6. An installation with only
+  the eight generic kernels previously failed both ISS NAC finder examples.
+  No kernels are downloaded in response to calculation requests.
+- Decode native MCP verification responses as UTF-8 on all hosts, including
+  localized filesystem errors.
+
+Scientific coverage remains scoped to the recorded cases in the acceptance plan.
+
 ## [0.2.6] - 2026-12-21
 
 ### Fixed

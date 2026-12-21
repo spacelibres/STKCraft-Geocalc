@@ -23,8 +23,13 @@ Open `http://127.0.0.1:3000/` for the workspace and `/api-info` for the
 reference. The default configuration uses `target/kernels/de442.bsp`,
 `pck00011.tpc`, `mars_iau2000_v1.tpc`, `gm_de431.tpc`,
 `moon_pa_de440_200625.bpc`, the two lunar FKs and `naif0012.tls` from the
-repository's `target/kernels` directory. It does not include instrument CK,
-SCLK or IK data. Configure an appropriate context for instrument calculations.
+repository's `target/kernels` directory. With the default configuration,
+npm run build and npm run dev also prepare seven Cassini files for the
+ISS NAC field-of-view examples. Python 3.11 checks cached bytes against
+the pinned hashes and fetches missing or changed files from NAIF. A
+failed verification stops startup or build. Prepopulate the cache with
+python tools/bootstrap_web_fov.py from the repository root for offline
+builds. Custom STKCRAFT_WEB_KERNELS_JSON deployments manage their own data.
 Missing files, unsupported options and out-of-coverage epochs return errors.
 
 For a production build use `npm run build` followed by `npm run start`.

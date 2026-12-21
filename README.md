@@ -63,13 +63,13 @@ option-level conformance remains open; see the gap register above.
 The crate requires Rust 1.75 or newer and uses `std`.
 
 ```sh
-cargo add stkcraft-geocalc@=0.2.6
-cargo install stkcraft-geocalc --version 0.2.6 --locked --features mcp --bins
+cargo add stkcraft-geocalc@=0.2.7
+cargo install stkcraft-geocalc --version 0.2.7 --locked --features mcp --bins
 ```
 
 ```toml
 [dependencies]
-stkcraft-geocalc = "=0.2.6"
+stkcraft-geocalc = "=0.2.7"
 ```
 
 The optional `mcp` feature installs `stkcraft-geocalc-mcp` alongside
@@ -85,7 +85,7 @@ sets the linker mode in `.cargo/config.toml`. Cargo registry installation and
 downstream library projects must supply their own configuration:
 
 ```powershell
-cargo install stkcraft-geocalc --version 0.2.6 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
+cargo install stkcraft-geocalc --version 0.2.7 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
 ```
 
 See [the numerical profile](docs/NUMERICS.md#windows-runtime-profile) for library

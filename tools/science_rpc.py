@@ -27,7 +27,7 @@ def call(binary, calls):
     data = subprocess.check_output(
         [str(exe)],
         input="".join(json.dumps(dict(jsonrpc="2.0", **m)) + "\n" for m in msgs),
-        text=True,
+        encoding="utf-8",
     )
     rows = [json.loads(line) for line in data.splitlines()]
     if [r["id"] for r in rows] != list(range(1, len(calls) + 2)):
