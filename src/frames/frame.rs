@@ -1750,7 +1750,7 @@ fn convert_angle(value: f64, units: &str) -> Result<f64, GeoError> {
 
 // ROTMAT preserves an unchanged row and evaluates two-term row products.
 pub(crate) fn rotate_matrix(matrix: Mat3, angle: f64, axis: usize) -> Mat3 {
-    rotate_rows(matrix, angle.sin_cos(), axis)
+    rotate_rows(matrix, frame_trig(angle), axis)
 }
 
 pub(crate) fn rotate_rows(matrix: Mat3, (sin, cos): (f64, f64), axis: usize) -> Mat3 {
@@ -1766,14 +1766,44 @@ pub(crate) fn rotate_rows(matrix: Mat3, (sin, cos): (f64, f64), axis: usize) -> 
 
 /// SPICE `[A]_1`.
 pub(crate) fn rot1(angle: f64) -> Mat3 {
-    let (sin, cos) = angle.sin_cos();
+    let (sin, cos) = frame_trig(angle);
     [[1.0, 0.0, 0.0], [0.0, cos, sin], [0.0, -sin, cos]]
 }
 
 /// SPICE `[A]_2`.
 pub(crate) fn rot2(angle: f64) -> Mat3 {
-    let (sin, cos) = angle.sin_cos();
+    let (sin, cos) = frame_trig(angle);
     [[cos, 0.0, -sin], [0.0, 1.0, 0.0], [sin, 0.0, cos]]
+}
+
+/// Select the extended Euler and text PCK trigonometric profile at startup.
+pub fn frame_math_profile() -> &'static str {
+    static PROFILE: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
+    PROFILE.get_or_init(|| {
+        if std::env::var("STKCRAFT_FRAME_MATH").as_deref() == Ok("portable")
+            && rotation_math_profile() == "glibc-fma-r3"
+        {
+            "portable"
+        } else {
+            "native"
+        }
+    })
+}
+
+pub(crate) fn frame_trig(angle: f64) -> (f64, f64) {
+    if frame_math_profile() == "portable" {
+        rot3_trig(angle)
+    } else {
+        angle.sin_cos()
+    }
+}
+
+pub(crate) fn frame_scalars(angle: f64) -> (f64, f64) {
+    if frame_math_profile() == "portable" {
+        rot3_trig(angle)
+    } else {
+        (angle.sin(), angle.cos())
+    }
 }
 
 /// Selected R3 trigonometric profile. The first call fixes the process choice.

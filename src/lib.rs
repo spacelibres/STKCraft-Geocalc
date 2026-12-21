@@ -91,6 +91,10 @@ pub use geometry::{
 mod glibc_trig;
 #[path = "numerics/orbit_asin.rs"]
 mod orbit_asin;
+#[path = "numerics/orbit_math.rs"]
+mod orbit_math;
+#[path = "numerics/orbit_pair.rs"]
+mod orbit_pair;
 mod search;
 pub use search::{finder, gf_constraints};
 

@@ -510,6 +510,10 @@ pub fn angular_velocity_vector(rotation: &Mat3, rotation_dot: &Mat3, frame_one: 
 
 /// Native RAXISA angle and axis, including exact zero and half-turn cases.
 pub fn matrix_to_axis_angle(rotation: &Mat3) -> (f64, [f64; 3]) {
+    axis_angle_with(rotation, f64::atan2)
+}
+
+pub(crate) fn axis_angle_with(rotation: &Mat3, atan2: fn(f64, f64) -> f64) -> (f64, [f64; 3]) {
     let q = matrix_to_quaternion(rotation);
     let vector = [q[1], q[2], q[3]];
     if vector == [0.0; 3] {
@@ -520,7 +524,7 @@ pub fn matrix_to_axis_angle(rotation: &Mat3) -> (f64, [f64; 3]) {
     }
     let length = crate::surface::norm(vector);
     (
-        length.atan2(q[0]) * 2.0,
+        atan2(length, q[0]) * 2.0,
         [vector[0] / length, vector[1] / length, vector[2] / length],
     )
 }
@@ -766,13 +770,9 @@ pub(crate) fn euler_state(
     let rotation = rotate_matrix(rotate_matrix(first, e[1], b), e[0], a);
     let l = 3 - a - b;
     let d = if b == (a + 1) % 3 { 1.0 } else { -1.0 };
-    let ca = e[0].cos();
-    let sa = e[0].sin();
-    let (u, v) = if a == c {
-        (e[1].cos(), d * e[1].sin())
-    } else {
-        (-d * e[1].sin(), e[1].cos())
-    };
+    let (sa, ca) = crate::frame::frame_scalars(e[0]);
+    let (sb, cb) = crate::frame::frame_scalars(e[1]);
+    let (u, v) = if a == c { (cb, d * sb) } else { (-d * sb, cb) };
     let solution = [
         [-d, 0.0, -d * u],
         [0.0, -d * ca, -sa * v],

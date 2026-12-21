@@ -3,6 +3,19 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.11] - 2026-12-21
+
+### Added
+
+- Select compensated OSCLTX atan2, orbital powers, logarithm and hyperbolic
+  sine with STKCRAFT_ORBIT_MATH=portable. Native math remains the default.
+  Add 705 high-precision scalar checks and a 163-state reproducibility test.
+  The portable results differ from Windows N0067 in 26 of 1,956 fields.
+- Add opt-in Euler, text PCK and CK rotation profiles. Check 2,124 DSK,
+  dynamic frame and attitude queries against Windows and Linux CSPICE
+  N0067 controls, including Cassini pointing coverage boundaries.
+  Full WebGeocalc parity remains open.
+
 ## [0.2.10] - 2026-12-21
 
 ### Fixed

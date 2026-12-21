@@ -11,6 +11,8 @@
 use std::f64::consts::{PI, TAU};
 
 use crate::error::GeoError;
+use crate::orbit_math as math;
+pub use crate::orbit_math::orbit_math_profile;
 use crate::pck::Pck;
 use crate::spk::{Aberration, SpkKernel, State};
 
@@ -183,7 +185,7 @@ pub fn elements_from_state(state: &State, gm: f64) -> Result<OsculatingElements,
         inclination = PI;
         node = [1.0, 0.0, 0.0];
     }
-    let mut ascending_node = node[1].atan2(node[0]);
+    let mut ascending_node = math::atan2(node[1], node[0]);
     if ascending_node < 0.0 {
         ascending_node += TAU;
     }
@@ -204,25 +206,25 @@ pub fn elements_from_state(state: &State, gm: f64) -> Result<OsculatingElements,
     }
     let perix = unit(if eccentricity == 0.0 { node } else { evec });
     let periy = crate::surface::unit_cross(h, perix);
-    let nu = dot(r, periy).atan2(dot(r, perix));
+    let nu = math::atan2(dot(r, periy), dot(r, perix));
     let mean_anomaly = if eccentricity < 1.0 {
-        let cose = (eccentricity + nu.cos()) / (eccentricity * nu.cos() + 1.0);
+        let cose = (eccentricity + math::cos(nu)) / (eccentricity * math::cos(nu) + 1.0);
         let sine = rmag / perifocal_distance
             * ((1.0 - eccentricity) / (eccentricity + 1.0)).sqrt()
-            * nu.sin();
-        let e = sine.atan2(cose);
-        let mut m = (e - eccentricity * e.sin()).abs().copysign(nu);
+            * math::sin(nu);
+        let e = math::atan2(sine, cose);
+        let mut m = (e - eccentricity * math::sin(e)).abs().copysign(nu);
         if m < 0.0 {
             m += TAU;
         }
         m
     } else if eccentricity > 1.0 {
-        let cosh = ((eccentricity + nu.cos()) / (eccentricity * nu.cos() + 1.0)).max(1.0);
+        let cosh = ((eccentricity + math::cos(nu)) / (eccentricity * math::cos(nu) + 1.0)).max(1.0);
         // CSPICE DACOSH, retaining the ordered divisions.
-        let e = (cosh + cosh * (1.0 - 1.0 / cosh / cosh).sqrt()).ln();
-        (eccentricity * e.sinh() - e).abs().copysign(nu)
+        let e = math::ln(cosh + cosh * (1.0 - 1.0 / cosh / cosh).sqrt());
+        (eccentricity * math::sinh(e) - e).abs().copysign(nu)
     } else {
-        let e = (nu / 2.0).tan();
+        let e = math::tan(nu / 2.0);
         (e + e * (e * e) / 3.0).abs().copysign(nu)
     };
     // OSCLTX recomputes the eccentricity vector for true anomaly using
@@ -237,7 +239,7 @@ pub fn elements_from_state(state: &State, gm: f64) -> Result<OsculatingElements,
         // TWOVEC(eccvec,1,pole,3): X is ev, Y=pole x ev, Z=X x Y.
         let x = unit(ev);
         let y = crate::surface::unit_cross(pole, ev);
-        let mut nu = dot(y, r).atan2(dot(x, r));
+        let mut nu = math::atan2(dot(y, r), dot(x, r));
         if nu < 0.0 {
             nu += TAU;
         }
@@ -251,15 +253,15 @@ pub fn elements_from_state(state: &State, gm: f64) -> Result<OsculatingElements,
         if energy.abs() >= gm.abs() / limit {
             semi_major_axis = -gm / (energy * 2.0);
             if eccentricity < 1.0 {
-                let bound = (limit / TAU).powf(0.66666666666666663);
-                let cube_root = gm.powf(0.33333333333333331);
+                let bound = math::pow(limit / TAU, 0.66666666666666663);
+                let cube_root = math::pow(gm, 0.33333333333333331);
                 let computable = if gm >= 1.0 {
                     semi_major_axis / cube_root < bound
                 } else {
                     semi_major_axis < bound * cube_root
                 };
                 if computable {
-                    period = TAU * (semi_major_axis / cube_root).powf(1.5);
+                    period = TAU * math::pow(semi_major_axis / cube_root, 1.5);
                 }
             }
         }
@@ -285,7 +287,9 @@ pub fn elements_from_state(state: &State, gm: f64) -> Result<OsculatingElements,
 pub fn orbit_asin_profile() -> &'static str {
     static PROFILE: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
     PROFILE.get_or_init(|| {
-        if std::env::var("STKCRAFT_ORBIT_ASIN").as_deref() == Ok("portable") {
+        if orbit_math_profile() == "portable"
+            || std::env::var("STKCRAFT_ORBIT_ASIN").as_deref() == Ok("portable")
+        {
             "portable"
         } else {
             "native"

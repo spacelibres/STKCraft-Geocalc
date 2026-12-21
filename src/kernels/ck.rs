@@ -741,7 +741,11 @@ impl CkKernel {
         let m1 = q2m(l[..4].try_into().unwrap());
         let m2 = q2m(r[..4].try_into().unwrap());
         let relative = mat_mul(&transpose(&m2), &m1);
-        let (angle, axis) = crate::orientation::matrix_to_axis_angle(&relative);
+        let (angle, axis) = if ck_math_profile() == "portable" {
+            crate::orientation::axis_angle_with(&relative, crate::orbit_math::portable_atan2)
+        } else {
+            crate::orientation::matrix_to_axis_angle(&relative)
+        };
         let delta = axisar(axis, angle * fraction);
         let rotation = mat_mul(&m1, &transpose(&delta));
         let av =
@@ -973,14 +977,32 @@ fn q2m(q: [f64; 4]) -> Mat3 {
         [(e - b) * 2.0, (f + a) * 2.0, 1.0 - (x + y) * 2.0],
     ]
 }
+
+/// The CK axis-angle profile requires the active glibc R3 profile.
+pub fn ck_math_profile() -> &'static str {
+    static PROFILE: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
+    PROFILE.get_or_init(|| {
+        if std::env::var("STKCRAFT_CK_MATH").as_deref() == Ok("portable")
+            && crate::rotation_math_profile() == "glibc-fma-r3"
+        {
+            "portable"
+        } else {
+            "native"
+        }
+    })
+}
+
 /// Source AXISAR rotates the identity columns using VROTV/VPROJ.
 fn axisar(axis: [f64; 3], angle: f64) -> Mat3 {
     if crate::surface::norm(axis) == 0.0 {
         return IDENTITY;
     }
     let unit = crate::surface::unit(axis);
-    let c = angle.cos();
-    let s = angle.sin();
+    let (s, c) = if ck_math_profile() == "portable" {
+        crate::frame::rot3_trig(angle)
+    } else {
+        (angle.sin(), angle.cos())
+    };
     let mut matrix = IDENTITY;
     for column in 0..3 {
         let v = std::array::from_fn(|i| IDENTITY[i][column]);

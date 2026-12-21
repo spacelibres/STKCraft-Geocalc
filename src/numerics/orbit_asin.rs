@@ -2,33 +2,7 @@
 //! VSEP selects a sum or difference so the argument is at most sqrt(1/2)
 //! in exact arithmetic. No host transcendental functions are used here.
 
-#[derive(Clone, Copy)]
-struct Pair(f64, f64);
-
-impl Pair {
-    // FastTwoSum. All callers supply a leading term larger than the tail.
-    fn normalize(head: f64, tail: f64) -> Self {
-        let sum = head + tail;
-        Self(sum, tail - (sum - head))
-    }
-
-    fn mul(self, factor: f64) -> Self {
-        let product = self.0 * factor;
-        Self::normalize(product, self.0.mul_add(factor, -product) + self.1 * factor)
-    }
-
-    fn div(self, divisor: f64) -> Self {
-        let quotient = self.0 / divisor;
-        let remainder = (-quotient).mul_add(divisor, self.0) + self.1;
-        Self::normalize(quotient, remainder / divisor)
-    }
-
-    fn add_term(self, term: Self) -> Self {
-        let sum = self.0 + term.0;
-        let error = term.0 - (sum - self.0);
-        Self::normalize(sum, error + (self.1 + term.1))
-    }
-}
+use crate::orbit_pair::Pair;
 
 pub(crate) fn evaluate(x: f64) -> f64 {
     if !(0.0..=0.71).contains(&x) {

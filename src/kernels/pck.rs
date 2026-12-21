@@ -332,10 +332,8 @@ impl Pck {
 
         // EUL2XF's 3-1-3 derivative is formed as (dR/dt R^T) R.
         // Keep its exact dot-product order, including zero terms.
-        let cosine = prime_meridian.cos();
-        let sine = prime_meridian.sin();
-        let u = (PI * 0.5 - declination).cos();
-        let v = (PI * 0.5 - declination).sin();
+        let (sine, cosine) = crate::frame::frame_scalars(prime_meridian);
+        let (v, u) = crate::frame::frame_scalars(PI * 0.5 - declination);
         let rates = [angles.w_dot, -angles.delta_dot, angles.alpha_dot];
         let solution = [
             [-1.0, 0.0, -u],
@@ -514,8 +512,7 @@ impl Pck {
                     }
                     (angle * degrees, rate * degrees)
                 };
-                let sine = theta.sin();
-                let cosine = theta.cos();
+                let (sine, cosine) = crate::frame::frame_scalars(theta);
                 if let Some(coefficient) = orientation.nut_ra.get(index) {
                     nutation[0] += coefficient * sine;
                     nutation[3] += coefficient * (cosine * theta_dot);

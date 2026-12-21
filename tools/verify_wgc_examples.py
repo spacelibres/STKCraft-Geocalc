@@ -57,13 +57,22 @@ def main():
     if args.portable:
         import subprocess
 
-        os.environ.update(STKCRAFT_ORBIT_ASIN="portable", STKCRAFT_WGC_GLIBC_ROT3="1")
+        os.environ.update(
+            STKCRAFT_ORBIT_ASIN="portable",
+            STKCRAFT_ORBIT_MATH="portable",
+            STKCRAFT_CK_MATH="portable",
+            STKCRAFT_FRAME_MATH="portable",
+            STKCRAFT_WGC_GLIBC_ROT3="1",
+        )
         geometry = args.bin_dir / (
             "wgc_geometry.exe" if os.name == "nt" else "wgc_geometry"
         )
         for flag, expected in [
             ("--rotation-profile", "glibc-fma-r3"),
             ("--orbit-asin-profile", "portable"),
+            ("--orbit-math-profile", "portable"),
+            ("--ck-math-profile", "portable"),
+            ("--frame-math-profile", "portable"),
         ]:
             if (
                 subprocess.check_output([str(geometry), flag], text=True).strip()

@@ -104,8 +104,8 @@ Every equality claim is limited to the actual reference corpus, environment and 
 
 Set STKCRAFT_ORBIT_ASIN=portable before process startup. The first call to
 orbit::orbit_asin_profile or the orbital half-chord routine fixes the choice.
-Use wgc_geometry --orbit-asin-profile to inspect it. An unset or unrecognized
-value selects native math. The selector is independent of the R3 profile.
+Use wgc_geometry --orbit-asin-profile to inspect it. The full orbital profile also enables this option.
+Otherwise an unset or unrecognized value selects native math. The selector is independent of the R3 profile.
 For the combined CI profile build with mcp,wgc-glibc-rotation and also set
 STKCRAFT_WGC_GLIBC_ROT3=1. Both profiles are opt-in.
 
@@ -117,3 +117,30 @@ No claim of universal correct rounding follows from this bound. The path
 costs more arithmetic than native asin and does not change atan2, pow,
 hyperbolic functions or general-purpose vector operations. See the
 [acceptance plan](science/PLAN.md) for the controls and their scope.
+
+## Extended portable profiles
+
+Set these process variables before startup. Selection is cached on first use.
+Inspect each effective profile with the listed wgc_geometry option.
+
+| Variable | Value | Query | Scope |
+| --- | --- | --- | --- |
+| STKCRAFT_ORBIT_MATH | portable | --orbit-math-profile | OSCLTX including half chords |
+| STKCRAFT_FRAME_MATH | portable | --frame-math-profile | Euler matrix construction, EUL2XF rates and text PCK |
+| STKCRAFT_CK_MATH | portable | --ck-math-profile | CK axis-angle extraction and AXISAR |
+
+The last two require the wgc-glibc-rotation feature and
+STKCRAFT_WGC_GLIBC_ROT3=1. Without both they report native. Run
+tools/verify_wgc_examples.py --portable with an MCP build containing this
+feature to check the combined profile. Native execution remains separate.
+
+The portable orbital path reduces atan2 to the first octant and retains
+the division residual. For positive orbital bases it evaluates the three
+OSCLTX exponents with compensated log and exp reductions. The exponent
+1.5 has a separate midpoint rule near unity. The hyperbolic branch retains
+the CSPICE DACOSH operand order and uses compensated logarithm and sinh.
+Pinned libm 0.2.16 supplies sin, cos, tan, special cases and extreme ranges
+including absolute log products above 700 and absolute sinh inputs above
+710. These methods cost additional arithmetic. No general correct rounding
+or complete cross-platform guarantee follows from the finite controls.
+See [SCI-020 through SCI-023](science/PLAN.md) for the remaining deviations.

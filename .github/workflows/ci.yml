@@ -76,6 +76,8 @@ jobs:
           cargo build --locked --release --features mcp,wgc-glibc-rotation --bins
           cargo test --locked --release --features wgc-glibc-rotation --lib inverse_sine_midpoint_checks
           cargo test --locked --release --features wgc-glibc-rotation --test orbit_edges portable_periapsis_linux_n0067
+          cargo test --locked --release --features wgc-glibc-rotation --lib scalar_rounding_controls
+          cargo test --locked --release --features wgc-glibc-rotation --test portable_orbits --test spatial_edges
           python tools/verify_wgc_examples.py --portable
       - name: Preserve platform display comparisons
         if: always() && runner.os != 'Windows'

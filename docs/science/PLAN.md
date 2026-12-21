@@ -154,3 +154,44 @@ The sweep requires the SHA256 of the exact tested executable. It compares
 big-endian binary64 bytes, including signed zero. Use the retained replay
 commands in the feature ledger for decimal results. Read each discrepancy,
 even when its magnitude is small. Keep complete_webgeocalc_parity false.
+
+## SCI-020 through SCI-023 - orbital scalars and spatial boundaries
+
+- SCI-020 regenerates tests/golden/orbit_math.txt using
+  tools/capture_orbit_math.py with 110-digit Decimal arithmetic.
+  Compare binary64 bits for 579 atan2, 81 power, 15 log and 30 sinh cases.
+  Preserve signed zeros. The 163 rows in portable_orbits.txt are a separate
+  GeoCalc reproducibility control from Windows, also replayed on Linux.
+  Compare all 12 fields to this control and independently count differences
+  from orbit_precision.csv. The portable path differs from Windows N0067
+  in six inclinations, twelve arguments of periapsis and eight mean anomalies.
+  Those 26 fields remain open for native parity.
+- SCI-021 checks 672 DSKX02 queries. Two small synthetic type 2 DSK files
+  use optimized and unoptimized storage with two segments each. Aim at
+  six vertices and twelve edge midpoints from three axes and displace
+  one direction component by one representable step on each side.
+  Include 24 exterior misses. Compare presence, plate ID, intercept and
+  DSKN02 normal. Real mission terrain and other mesh topologies remain open.
+- SCI-022 checks 36 class 5 Euler frames in both directions at ET 123.456
+  and 345.678 and each adjacent double. Compare all entries of 432 PXFORM
+  and 432 SXFORM matrices. Other dynamic families remain outside this set.
+- SCI-023 checks 588 CKGP and CKGPAV queries across types 1 through 6,
+  including 120 Cassini -82000 queries from 12289_12294ra.bc. Select up to
+  six leading and four trailing CKCOV interval endpoints per instrument.
+  Check the endpoint and adjacent encoded ticks with zero and one endpoint
+  ULP of requested clock tolerance. Compare presence, returned tick, matrix
+  and requested angular velocity exactly. Clock tolerance is a query input.
+  There are 410 hits and 178 misses.
+
+Run python tools/bootstrap_reference.py --kernels-only first. From the
+repository root, capture stdout of python tools/capture_spatial_edges.py
+on Windows with SpiceyPy 8.3.0. Compare to tests/golden/spatial_edges.csv.
+On Linux run python tools/capture_linux_spatial.py /path/to/libcspice.so
+against the same inputs and compare stdout to spatial_linux_delta.csv
+in the same directory. Both generators check the library hashes in
+docs/reference/native-cross-platform/metadata.json. The delta stores
+zero-based row numbers and complete replacement outputs. Linux N0067
+differs on 216 frame and four CK type 3 queries. No DSK query differs.
+Keep Windows native and portable Linux-reference tests separate. Run
+cargo test --locked --release --all-features --test portable_orbits --test spatial_edges
+and cargo test --locked --release --all-features --lib scalar_rounding_controls.
