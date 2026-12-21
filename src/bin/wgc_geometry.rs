@@ -89,6 +89,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         corrected.light_time,
                         norm(corrected.state.position),norm(corrected.state.velocity),stkcraft_geocalc::state_rep::time_at_target(et,corrected.light_time,abcorr),
                     ),
+                    Err(stkcraft_geocalc::GeoError::NoPath { .. }
+                        | stkcraft_geocalc::GeoError::TimeOutOfRange { .. }) => {
+                        println!("ERROR,SPICE(SPKINSUFFDATA)")
+                    }
                     Err(error) => println!("ERROR,{error}"),
                 }
             }

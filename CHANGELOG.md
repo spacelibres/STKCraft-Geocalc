@@ -3,6 +3,24 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.8] - 2026-12-21
+
+### Fixed
+
+- Reject transmission corrections in phase searches before computing
+  extrema or accepting empty results. Return the N0067 error symbols in
+  PHASEQ and GFPA order when bodies coincide and corrections are invalid.
+- Return SPICE(NOTSUPPORTED) for transmission in illumination searches.
+- Report SPICE(SPKINSUFFDATA) for missing segment chains or coverage
+  in the state CLI. The underlying Rust errors retain their context.
+
+### Added
+
+- Compare 1,128 fixed requests with N0067 on Windows and replay the same
+  binary64 values and error symbols on Linux and Intel macOS. Include
+  DE442 coverage boundaries, adjacent floats, threshold crossings, empty
+  and singleton windows. This matrix covers a bounded subset of WebGeocalc.
+
 ## [0.2.7] - 2026-12-21
 
 ### Fixed

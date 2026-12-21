@@ -45,6 +45,44 @@ Preserve raw evidence. A missing input, failed request or skipped test cannot pa
    and kernel hashes, runtime, field, original value and actual value. Keep
    unknowns open. Requalify after any source, compiler or kernel change.
 
+## SCI-011 through SCI-015 — boundary and platform acceptance
+
+Use the [1,128-request reference](boundary-n0067.json) with DE442 and the
+native profile recorded in baseline.json. The fixture was generated using
+tools/capture_boundary_matrix.py before the 0.2.8 repair. Regenerate to
+a separate file for investigation. Never overwrite the frozen oracle.
+
+| ID | Parameter space | Acceptance |
+|---|---|---|
+| SCI-011 | Moon relative to Earth, both SPK endpoints and adjacent binary64 epochs, nine corrections | 54 states including 42 insufficient-data errors. Compare six components, light time, both norms and target epoch. |
+| SCI-012 | Moon, Sun, Earth and all four identity collisions at ET zero, nine corrections | 45 phase cases. Test PHASEQ correction precedence and GFPA identity precedence separately. |
+| SCI-013 | Distance, range rate and phase × nine corrections × seven relations × three confinement/step pairs | 567 cases including all four transmission corrections. The 30-day, split and singleton windows have fixed steps of 3600, 7200 and 1 seconds respectively. |
+| SCI-014 | Four GFPA identity collisions × nine corrections, plus distance at the initial epoch and both adjacent thresholds × three comparisons × nine corrections | 36 error cases and 81 threshold cases. Across all 684 searches compare 120 errors and 449 ordered intervals including 289 zero-width events. Require 184 empty responses. |
+| SCI-015 | Windows x86-64, Linux x86-64 and Intel macOS | Compare exact binary64 including signed zero and exact error symbols. Windows also regenerates the fixture using SpiceyPy and CSPICE. Archive boundaries.json alongside the WGC display report. |
+
+The N0067 search convergence parameter is 1e-6 seconds. Comparison uses
+no tolerance. In the first pass before repair, 202 requests disagreed, including 24 invalid
+GFPA inputs accepted as 16 empty windows and eight extrema. Remaining
+differences involved error symbols. Successful outputs were unchanged.
+
+A second pass adds 354 requests. Five more scalar families (coordinate,
+separation, subpoint, illumination and intercept) use nine corrections and
+seven relations each. Occultation, target FOV and a distance range with
+complement, expansion, filtering and hours each use nine corrections.
+Ray FOV uses NONE, S and XS. The illumination search originally returned
+custom text for 28 unsupported transmission requests. Together the two
+passes contain 1,029 finder requests, 148 errors, 220 empty results and
+821 intervals including 481 zero-width events. Use the ordered kernel
+contexts in tools/capture_boundary_matrix.py and the archived GF cases.
+The 783-request first pass used DE442 alone.
+
+Next expand shape and frame choices, step sensitivity and postprocessing. Add independent
+oracles for each calculator representation and singularity. Verify each
+supported discrete product and document impossible combinations. Continuous
+inputs require bounded domains, adjacent floats and deterministic sampling.
+The 24 web display examples remain separate. The known cross-platform
+periapsis difference is outside this matrix and remains open.
+
 ## 0.2.6 acceptance boundaries
 
 - SCI-005 checks all 252 Cassini correlation starts and adjacent valid
@@ -68,6 +106,7 @@ python tools/bootstrap_reference.py
 python web/tests/test_nasa_compare.py
 python tools/verify_strict.py
 python tools/verify_state_sweep.py
+python tools/verify_boundary_matrix.py --native --bin-dir target/strict-verification/cargo/release
 cargo build --release --locked --manifest-path web/native/Cargo.toml
 python tools/verify_science.py --bin-dir target/strict-verification/cargo/release
 python tools/verify_wgc_examples.py --bin-dir target/strict-verification/cargo/release

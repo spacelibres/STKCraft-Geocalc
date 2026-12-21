@@ -142,16 +142,12 @@ pub fn phase_angle(
     et: f64,
     abcorr: Aberration,
 ) -> Result<f64, GeoError> {
-    if target == illuminator || target == observer || illuminator == observer {
-        return Err(GeoError::BadSearch(
-            "phase angle requires distinct target, illuminator and observer",
-        ));
+    // PHASEQ checks the correction before testing body identity.
+    if abcorr.flags().3 {
+        return Err(GeoError::BadSearch("SPICE(INVALIDOPTION)"));
     }
-    let (_, _, _, transmission) = abcorr.flags();
-    if transmission {
-        return Err(GeoError::BadAberration(
-            "phase angle supports reception corrections only".to_string(),
-        ));
+    if target == illuminator || target == observer || illuminator == observer {
+        return Err(GeoError::BadSearch("SPICE(BODIESNOTDISTINCT)"));
     }
     let (target_to_observer, light_time) =
         crate::spkapo::corrected_position(kernel, target, observer, et, abcorr)?;
@@ -733,6 +729,14 @@ pub fn find_phase_angle(
     reference: f64,
     options: FinderOptions,
 ) -> Result<Vec<Interval>, GeoError> {
+    // ZZGFPAU validates identities first, even for extrema and singleton
+    // windows where the solver may never evaluate PHASEQ.
+    if target == illuminator || target == observer || illuminator == observer {
+        return Err(GeoError::BadSearch("SPICE(BODIESNOTDISTINCT)"));
+    }
+    if abcorr.flags().3 {
+        return Err(GeoError::BadSearch("SPICE(INVALIDOPTION)"));
+    }
     search_scalar_with_decreasing(
         |et| phase_angle(kernel, target, illuminator, observer, et, abcorr),
         |et| {
@@ -3811,9 +3815,7 @@ fn illumination_decreasing_in(
     let (rotation, derivative) = (orientation.rotation, orientation.rotation_dot);
     let (uselt, _, _, transmission) = abcorr.flags();
     if transmission {
-        return Err(GeoError::BadSearch(
-            "illumination supports reception corrections only",
-        ));
+        return Err(GeoError::BadAberration("SPICE(NOTSUPPORTED)".into()));
     }
     let length = norm(seen.state.position);
     let unit = seen.state.position.map(|x| x / length);
@@ -4659,9 +4661,7 @@ pub fn find_illumination_angle_in(
         ));
     }
     if abcorr.flags().3 {
-        return Err(GeoError::BadSearch(
-            "illumination supports reception corrections only",
-        ));
+        return Err(GeoError::BadAberration("SPICE(NOTSUPPORTED)".into()));
     }
     search_scalar_with_decreasing(
         |et| {
