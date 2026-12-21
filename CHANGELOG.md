@@ -3,6 +3,26 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.5] - 2026-12-21
+
+### Fixed
+
+- Reject incomplete or reordered NASA results before reporting a display
+  match. Distinguish verified empty finder tables from numeric matches.
+  Time conversion comparisons remain partial without a full schema.
+
+### Changed
+
+- Resolve the geometry and native web locks to STKCraft Time 0.2.8
+  without changing the compatible dependency range. Verify all 21 Time
+  tool names and the numeric J2000 origin through wgc_format_output.
+
+### Added
+
+- Freeze the 0.2.4 science baseline and add negative schema tests and a
+  reproducible CSPICE state sweep. Four Windows display differences remain
+  open. Full WebGeocalc parity is unverified.
+
 ## [0.2.4] - 2026-12-18
 
 ### Added

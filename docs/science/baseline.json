@@ -1,0 +1,474 @@
+{
+  "geocalc": "ee4d2057a73cfefed46893fa75c8e07c83532360",
+  "locked_time": "0.2.5",
+  "time_candidate": "0.2.8",
+  "server_kernel_bytes_verified": false,
+  "complete_webgeocalc_parity": false,
+  "reference_manifest_sha256": "e6fa6134ac4b7444d99b0211237fdfc5f7efa2c7be8f4be4653b5b6933694ae5",
+  "release_binary_sha256": {
+    "stkcraft-geocalc-mcp.exe": "eba82d57cb86e2a45372eeefe6ec6d3285fa21d5675ed93e724338499a0457bf",
+    "wgc_geometry.exe": "39a3f66e0cf29042235f69edeae9f5cbb491bbb4375c0e0e5c04a86445d5630b",
+    "wgc_gf.exe": "1eaabf41f67df576457d48a97e326adf92148159205833544184d983070d8d93"
+  },
+  "native_sweep": {
+    "version": "CSPICE_N0067",
+    "spiceypy": "8.3.0",
+    "sha": "39a3f66e0cf29042235f69edeae9f5cbb491bbb4375c0e0e5c04a86445d5630b",
+    "kernel": "8d5001fab315eeff222cc51f7cf7ffcdb43fb38fb9ac73ff09e09a5b361fd388",
+    "rows": 4284,
+    "cells": 29988,
+    "differences": 0,
+    "details": []
+  },
+  "finder_matrix_order": [
+    {
+      "name": "de442.bsp",
+      "sha256": "8d5001fab315eeff222cc51f7cf7ffcdb43fb38fb9ac73ff09e09a5b361fd388"
+    },
+    {
+      "name": "naif0012.tls",
+      "sha256": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b"
+    },
+    {
+      "name": "pck00011.tpc",
+      "sha256": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
+    },
+    {
+      "name": "mars_iau2000_v1.tpc",
+      "sha256": "07ba38b939ae92c085882752a523addd749fde0abb7a3468423099ed02bb3949"
+    },
+    {
+      "name": "gm_de431.tpc",
+      "sha256": "15756c162151853f329d473fa00c38d35e62d83c3e25ddceece6516bbd98738b"
+    },
+    {
+      "name": "moon_pa_de440_200625.bpc",
+      "sha256": "60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f"
+    },
+    {
+      "name": "RSSD0002.TF",
+      "sha256": "8c26c450013584ebb21584e732734bbfd95030b316d26bef6cb26c7e6c72dc07"
+    },
+    {
+      "name": "codes_300ast_20100725.tf",
+      "sha256": "15ee3b1731817774672725ccc226b249eb9ca5aa5d0a6a7805c91e5f57497f40"
+    },
+    {
+      "name": "EARTHFIXEDITRF93.TF",
+      "sha256": "6c868a46aec9b64d8902bba16c8522cf5e8d65dc5d0931e8c66458a60fbb85bc"
+    },
+    {
+      "name": "moon_080317.tf",
+      "sha256": "78732477b96f9863e7b0d65bcee3c22b8707ca5ed0db56d1173319cb2e8c7993"
+    },
+    {
+      "name": "moon_de440_250416.tf",
+      "sha256": "a47c71e9c9f33796bdafb2c9d69a7ee447b6016ecad80f71cd6f3e479f9cf768"
+    },
+    {
+      "name": "moon_assoc_me.tf",
+      "sha256": "52c622043ce0447d575e59ee01642f1894921e68c10f934ceff065f362da6c1c"
+    },
+    {
+      "name": "jup347_nameid.tf",
+      "sha256": "1303dfccf7d758965c698fbcf0c110b41f73da67639fe63f0724de414f559228"
+    },
+    {
+      "name": "jup348_nameid.tf",
+      "sha256": "c80fa162869789639123225024831d21c611380771aba3fffdd368c07b2c5e79"
+    },
+    {
+      "name": "jup349_nameid.tf",
+      "sha256": "03ea700f2b05391e9cec4f41117ed6ca8b4b08c8856abb49c09e8aa88648eba7"
+    },
+    {
+      "name": "nep098_nameid.tf",
+      "sha256": "c61ecda345d23c5b4b6e0252504e5c59e6debc21fb65774c7dc77c6a71b27f57"
+    },
+    {
+      "name": "nep104_nameid.tf",
+      "sha256": "bcd74bd7c791b8d368953b794e8f76806784c1da5bbb22550700ce5b0f624d59"
+    },
+    {
+      "name": "sat455_nameid.tf",
+      "sha256": "dc435939e80a35ff467764343a38d6588bd8f2620b6d07d41943ae2e38dd9003"
+    },
+    {
+      "name": "sat456_nameid.tf",
+      "sha256": "57bcb7caa96085938324bca1f5f8996e0ca7e9510b348fc65b897b889b55e6e8"
+    },
+    {
+      "name": "sat457_nameid.tf",
+      "sha256": "9e6edc2d9f38b8e137fef020a168db532c878a289b81500711cf3e1d0bf568e2"
+    },
+    {
+      "name": "sat458_nameid.tf",
+      "sha256": "69832c484e0c83b69b3cc54cd98a2adadadade95ed718a14ed1fc1b5f286ce3e"
+    },
+    {
+      "name": "sat459_nameid.tf",
+      "sha256": "e0fc8ba2a487b0d83bf5685411005f29b1bd6c9760c783377eebf042b6888c6e"
+    },
+    {
+      "name": "sat480_nameid.tf",
+      "sha256": "c1c20ff442f69ad1663511b9e447e87627484acd1b27fa0ccae82c747af28acd"
+    },
+    {
+      "name": "ura117_nameid.tf",
+      "sha256": "686d4b7acee62bf167d8c6d178c57159c73923654e582cb6d1f1fb1e220f65f1"
+    }
+  ],
+  "kernels": [
+    {
+      "name": "EARTHFIXEDITRF93.TF",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/EARTHFIXEDITRF93.TF",
+      "sha256": "6c868a46aec9b64d8902bba16c8522cf5e8d65dc5d0931e8c66458a60fbb85bc",
+      "bytes": 3134
+    },
+    {
+      "name": "RSSD0002.TF",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/RSSD0002.TF",
+      "sha256": "8c26c450013584ebb21584e732734bbfd95030b316d26bef6cb26c7e6c72dc07",
+      "bytes": 56096
+    },
+    {
+      "name": "cassini/12289_12294ra.bc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/co-s_j_e_v-spice-6-v1.0/cosp_1000/data/ck/12289_12294ra.bc",
+      "sha256": "8bfca82a7ac6e0827ee27c79a6efd59fbc1a18ae773bf23c613c5fadfb207b82",
+      "bytes": 6913024
+    },
+    {
+      "name": "cassini/200128RU_SCPSE_12280_12328.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/co-s_j_e_v-spice-6-v1.0/cosp_1000/data/spk/200128RU_SCPSE_12280_12328.bsp",
+      "sha256": "2a7b1fb8e7deab5446a9590330f0c8af65b3681d0ff6527f1fc291e03c6b4ba8",
+      "bytes": 13442048
+    },
+    {
+      "name": "cassini/cas00172.tsc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/co-s_j_e_v-spice-6-v1.0/cosp_1000/data/sclk/cas00172.tsc",
+      "sha256": "066c3e7e4af11512a33d64d518c214b4b2637bcfd7f5b7c6077116019d377f0d",
+      "bytes": 20272
+    },
+    {
+      "name": "cassini/cas_2012_v16.tm",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/co-s_j_e_v-spice-6-v1.0/cosp_1000/extras/mk/cas_2012_v16.tm",
+      "sha256": "a2444ffb49d80b1c0a5871c081a03fd908fe04cd265fff6acb7b7406043ce709",
+      "bytes": 10134
+    },
+    {
+      "name": "cassini/cas_iss_v10.ti",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/co-s_j_e_v-spice-6-v1.0/cosp_1000/data/ik/cas_iss_v10.ti",
+      "sha256": "1a88229e952caf282bc53090e3b37f495e99b1f4bf1a10783d00cf75365ae859",
+      "bytes": 32619
+    },
+    {
+      "name": "cassini/cas_v44.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/co-s_j_e_v-spice-6-v1.0/cosp_1000/data/fk/cas_v44.tf",
+      "sha256": "c1e49749bec168e05c82e7c8b77455cd446c0bb8aafd31aeb1975d07ba6de02d",
+      "bytes": 199768
+    },
+    {
+      "name": "cassini/enceladus_ssd_250728_v2.tpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/co-s_j_e_v-spice-6-v1.0/cosp_1000/data/pck/enceladus_ssd_250728_v2.tpc",
+      "sha256": "21577baf51ef428b77eeda488c03ca6df90fa764da8c6ba7d3ca7a4d879e6c04",
+      "bytes": 8701
+    },
+    {
+      "name": "cassini/pck00010.tpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/data/co-s_j_e_v-spice-6-v1.0/cosp_1000/data/pck/pck00010.tpc",
+      "sha256": "9e8c02dfe283ff65c01ef1982a1d42746ea8b9a172e62dc1f453bcafb9ddbfc5",
+      "bytes": 127512
+    },
+    {
+      "name": "codes_300ast_20100725.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/codes_300ast_20100725.tf",
+      "sha256": "15ee3b1731817774672725ccc226b249eb9ca5aa5d0a6a7805c91e5f57497f40",
+      "bytes": 25584
+    },
+    {
+      "name": "de440s.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp",
+      "sha256": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+      "bytes": 32726016
+    },
+    {
+      "name": "de442.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de442.bsp",
+      "sha256": "8d5001fab315eeff222cc51f7cf7ffcdb43fb38fb9ac73ff09e09a5b361fd388",
+      "bytes": 119771136
+    },
+    {
+      "name": "de442s.bsp",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de442s.bsp",
+      "sha256": "54d97562a5b094d298b1b8eafa5a2e17e3e010ce85e1a366d07f003ad159323c",
+      "bytes": 32701440
+    },
+    {
+      "name": "earth_000101_270205_261110.bpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/earth_000101_270205_261110.bpc",
+      "sha256": "57f123e7e2bc5d51e20bda707b474d136f079c352500648551258096cbb9a7b1",
+      "snapshot": "docs/reference/kernel-snapshots/earth_000101_270205_261110.bpc",
+      "bytes": 5160960
+    },
+    {
+      "name": "earth_1962_260806_2126_combined.bpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/pck/earth_1962_260806_2126_combined.bpc",
+      "sha256": "cc87ad1a495cf598800ba403763d350f087ac0b97da9fec603278a3864c6a53e",
+      "bytes": 31318016
+    },
+    {
+      "name": "gm_de431.tpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/gm_de431.tpc",
+      "sha256": "15756c162151853f329d473fa00c38d35e62d83c3e25ddceece6516bbd98738b",
+      "bytes": 6291
+    },
+    {
+      "name": "gm_de440.tpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/gm_de440.tpc",
+      "sha256": "924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140",
+      "bytes": 12406
+    },
+    {
+      "name": "jup347_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/jup347_nameid.tf",
+      "sha256": "1303dfccf7d758965c698fbcf0c110b41f73da67639fe63f0724de414f559228",
+      "bytes": 3771
+    },
+    {
+      "name": "jup348_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/jup348_nameid.tf",
+      "sha256": "c80fa162869789639123225024831d21c611380771aba3fffdd368c07b2c5e79",
+      "bytes": 539
+    },
+    {
+      "name": "jup349_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/jup349_nameid.tf",
+      "sha256": "03ea700f2b05391e9cec4f41117ed6ca8b4b08c8856abb49c09e8aa88648eba7",
+      "bytes": 1287
+    },
+    {
+      "name": "mars_iau2000_v1.tpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/mars_iau2000_v1.tpc",
+      "sha256": "07ba38b939ae92c085882752a523addd749fde0abb7a3468423099ed02bb3949",
+      "bytes": 12573
+    },
+    {
+      "name": "moon_080317.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/moon_080317.tf",
+      "sha256": "78732477b96f9863e7b0d65bcee3c22b8707ca5ed0db56d1173319cb2e8c7993",
+      "bytes": 21437
+    },
+    {
+      "name": "moon_assoc_me.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/moon_assoc_me.tf",
+      "sha256": "52c622043ce0447d575e59ee01642f1894921e68c10f934ceff065f362da6c1c",
+      "bytes": 8468
+    },
+    {
+      "name": "moon_de440_250416.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/moon_de440_250416.tf",
+      "sha256": "a47c71e9c9f33796bdafb2c9d69a7ee447b6016ecad80f71cd6f3e479f9cf768",
+      "bytes": 19478
+    },
+    {
+      "name": "moon_pa_de440_200625.bpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/pck/moon_pa_de440_200625.bpc",
+      "sha256": "60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f",
+      "bytes": 12863488
+    },
+    {
+      "name": "naif0012.tls",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/naif0012.tls",
+      "sha256": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b",
+      "bytes": 5257
+    },
+    {
+      "name": "nep098_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/nep098_nameid.tf",
+      "sha256": "c61ecda345d23c5b4b6e0252504e5c59e6debc21fb65774c7dc77c6a71b27f57",
+      "bytes": 330
+    },
+    {
+      "name": "nep104_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/nep104_nameid.tf",
+      "sha256": "bcd74bd7c791b8d368953b794e8f76806784c1da5bbb22550700ce5b0f624d59",
+      "bytes": 401
+    },
+    {
+      "name": "pck00011.tpc",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc",
+      "sha256": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1",
+      "bytes": 131226
+    },
+    {
+      "name": "sat455_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/sat455_nameid.tf",
+      "sha256": "dc435939e80a35ff467764343a38d6588bd8f2620b6d07d41943ae2e38dd9003",
+      "bytes": 9832
+    },
+    {
+      "name": "sat456_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/sat456_nameid.tf",
+      "sha256": "57bcb7caa96085938324bca1f5f8996e0ca7e9510b348fc65b897b889b55e6e8",
+      "bytes": 1184
+    },
+    {
+      "name": "sat457_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/sat457_nameid.tf",
+      "sha256": "9e6edc2d9f38b8e137fef020a168db532c878a289b81500711cf3e1d0bf568e2",
+      "bytes": 6302
+    },
+    {
+      "name": "sat458_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/sat458_nameid.tf",
+      "sha256": "69832c484e0c83b69b3cc54cd98a2adadadade95ed718a14ed1fc1b5f286ce3e",
+      "bytes": 1071
+    },
+    {
+      "name": "sat459_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/sat459_nameid.tf",
+      "sha256": "e0fc8ba2a487b0d83bf5685411005f29b1bd6c9760c783377eebf042b6888c6e",
+      "bytes": 1596
+    },
+    {
+      "name": "sat480_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/sat480_nameid.tf",
+      "sha256": "c1c20ff442f69ad1663511b9e447e87627484acd1b27fa0ccae82c747af28acd",
+      "bytes": 320
+    },
+    {
+      "name": "solar_system_v0072.tm",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/mk/solar_system_v0072.tm",
+      "sha256": "73d11145f59e00f088dba42c4a2afc1b5b2a3d85c4fa330a14b53b16e5621a02",
+      "bytes": 4037
+    },
+    {
+      "name": "ura117_nameid.tf",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/pds/wgc/kernels/fk/ura117_nameid.tf",
+      "sha256": "686d4b7acee62bf167d8c6d178c57159c73923654e582cb6d1f1fb1e220f65f1",
+      "bytes": 323
+    }
+  ],
+  "calculator_groups": [
+    {
+      "case": "STATE_VECTOR object rows",
+      "count": 135,
+      "trace_sha256": "222c98db23d518cf1d9c8500f5725a9122e6a4cc29556d9b8b82b44246996227",
+      "errors": []
+    },
+    {
+      "case": "STATE_VECTOR representation cells",
+      "count": 2184,
+      "trace_sha256": "7e833044f019e10496c3d3b81bd96cc29c287c5c6a540a15591f058984399d58",
+      "errors": []
+    },
+    {
+      "case": "STATE_VECTOR point rows",
+      "count": 29,
+      "trace_sha256": "43d3bfb38ce618ffbcee874a226bd28946585f0520576d6dba4b324d2651a845",
+      "errors": []
+    },
+    {
+      "case": "ANGULAR_SEPARATION rows",
+      "count": 42,
+      "trace_sha256": "e0862ba397dba618cc7a19ef37d0bd0657c831b67c8e97f100a8ef886b1ec1ae",
+      "errors": []
+    },
+    {
+      "case": "ANGULAR_SIZE rows",
+      "count": 54,
+      "trace_sha256": "7addec4415046d881feb54c7a51f2d1378b300786f73e156f08ee3a1c299d0e9",
+      "errors": []
+    },
+    {
+      "case": "ANGULAR_SIZE Earth grid rows",
+      "count": 61,
+      "trace_sha256": "2c4ecdf71534ac4ad7e8d05a98baf7e98236629ddc7449d1894a899e46ed9dd5",
+      "errors": []
+    },
+    {
+      "case": "ANGULAR_SIZE limb matrix rows",
+      "count": 45,
+      "trace_sha256": "75da2805f7623ce23241e0421acf8464e26b5ffbe47405e889d03921ad49ff69",
+      "errors": []
+    },
+    {
+      "case": "FRAME_TRANSFORMATION rows",
+      "count": 87,
+      "trace_sha256": "7e97ea081acddd60e3d39498b6f838011174297896b93e97be60476c194c4e9d",
+      "errors": []
+    },
+    {
+      "case": "ILLUMINATION_ANGLES rows",
+      "count": 9,
+      "trace_sha256": "5b6c2fb1a564981f2a1d9b05a33357530de2fa08413a5492500afef9cefe98b9",
+      "errors": []
+    },
+    {
+      "case": "PHASE_ANGLE rows",
+      "count": 18,
+      "trace_sha256": "955e3807c5844dd64b16cb458a7937a67b43f97fdba53436dfbff701f9e1ea61",
+      "errors": []
+    },
+    {
+      "case": "POINTING_DIRECTION rows",
+      "count": 7,
+      "trace_sha256": "43f8cea577b7bd3c4b02e80879e423b974d6e4588e6e8445b9f17adcf648e40c",
+      "errors": []
+    },
+    {
+      "case": "SUB_SOLAR_POINT rows",
+      "count": 12,
+      "trace_sha256": "b64c8e70bd55181fdd91f1bca8740d313affbae1bbed97fa3d75782aca73578a",
+      "errors": []
+    },
+    {
+      "case": "SUB_OBSERVER_POINT rows",
+      "count": 12,
+      "trace_sha256": "4d94fcdc7dd764f3badf51608baf631fb0bc3aff1b7ba40072aee2009a6d7b3a",
+      "errors": [
+        "observer,301,399,0.0,CN+S,NEAR_POINT_ELLIPSOID,IAU_MOON/EMISSION_ANGLE: actual='4.938188851404903e-13' reference=Decimal('4.96717979E-13'); raw difference=2.8990938595097E-15; WGC-formatted actual=4.93818885E-13",
+        "observer,301,399,0.0,CN+S,INTERCEPT_ELLIPSOID,IAU_MOON/EMISSION_ANGLE: actual='4.93094333424261e-13' reference=Decimal('4.95056682E-13'); raw difference=1.962348575739E-15; WGC-formatted actual=4.93094333E-13"
+      ]
+    },
+    {
+      "case": "SUB_OBSERVER_POINT local time grid",
+      "count": 60,
+      "trace_sha256": "fe77dd09083f0f70d330755f30c9726093f45da85af6b8c90b4312629df9c5ef",
+      "errors": []
+    },
+    {
+      "case": "SUB_OBSERVER_POINT local time matrix",
+      "count": 90,
+      "trace_sha256": "7308ab3dbc55ef8d25f94ddfda90c9f4aa712c5b5e365c383f07abd9a152febe",
+      "errors": []
+    },
+    {
+      "case": "SURFACE_INTERCEPT_POINT rows",
+      "count": 6,
+      "trace_sha256": "429725dc2e1b4cc3af6174be61a5c645261981f91114eade4a7670e1d3694100",
+      "errors": []
+    },
+    {
+      "case": "TANGENT_POINT rows",
+      "count": 9,
+      "trace_sha256": "0a67038c949c92f81f5a94f651001973b4165a681e83a7a6a7cf7f92e57f1ff5",
+      "errors": [
+        "301,399,0.0,LT+S,0.0,0.0,0.0,TANGENT_POINT,IAU_MOON/SURFACE_POINT_ALTITUDE: actual='-3.217017937901701e-11' reference=Decimal('-3.15850348E-11'); raw difference=5.8514457901701E-13; WGC-formatted actual=-3.21701794E-11",
+        "301,399,0.0,CN+S,0.0,0.0,0.0,TANGENT_POINT,IAU_MOON/SURFACE_POINT_ALTITUDE: actual='7.486870357508969e-11' reference=Decimal('7.60389939E-11'); raw difference=1.17029032491031E-12; WGC-formatted actual=7.48687036E-11"
+      ]
+    },
+    {
+      "case": "OSCULATING_ELEMENTS rows",
+      "count": 6,
+      "trace_sha256": "d5c4d0758768eaf81ba54d416f8f30cc9d93aff6f7f8b74d5080365f1cbcf66d",
+      "errors": []
+    },
+    {
+      "case": "PLANETOCENTRIC_SOLAR_LONGITUDE rows",
+      "count": 6,
+      "trace_sha256": "1f015e446aa0a6b603af9420f934e6339e73f5d08473cc74bc2b78d92499e979",
+      "errors": []
+    }
+  ]
+}

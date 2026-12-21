@@ -121,3 +121,12 @@ pinned spacelibre palettes and light/dark appearance. Preferences persist locall
 identifiers, inputs and raw scientific results retain their contracts.
 Run `npm run test:presentation` for translation and contrast guards. See
 [the presentation contract](../docs/PRESENTATION.md) for scope and provenance.
+
+## Comparison acceptance
+
+A display match requires every expected NASA field, its type, units, name
+and order, valid row widths and equal serialized measurements. A malformed
+table returns `schema_mismatch`. Two explicit empty finder tables with the
+correct schema return `empty_match` without claiming numeric agreement.
+Time outputs without a complete contract remain partial. See the
+[scientific plan](../docs/science/PLAN.md) for the scope and open work.

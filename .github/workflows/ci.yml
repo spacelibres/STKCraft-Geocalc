@@ -98,6 +98,8 @@ jobs:
         run: python tools/bootstrap_reference.py
       - name: Run complete exact gate (all features, Debug and Release)
         run: python tools/verify_strict.py
+      - name: Compare J2000 state bits directly with CSPICE
+        run: python tools/verify_state_sweep.py
       - name: Preserve the exact Windows binaries exercised by the Release tests
         uses: actions/upload-artifact@v4
         with:
