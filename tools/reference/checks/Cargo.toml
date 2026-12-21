@@ -1,0 +1,10 @@
+[package]
+name = "geocalc-reference-checks"
+version = "0.2.12"
+edition = "2021"
+publish = false
+
+[dependencies]
+astro-float-num = { version = "=0.3.6", default-features = false, features = ["std"] }
+libloading = "=0.8.9"
+sha2 = "=0.10.9"

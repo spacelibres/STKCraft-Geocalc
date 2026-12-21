@@ -7,6 +7,10 @@ description: Calculate or develop SPICE geometry and event searches with STKCraf
 
 Work from the repository checkout when using its tools or fixtures. Read docs/API.md for signatures, docs/ARCHITECTURE.md for the source layout, and docs/STRICT_REMAINING_GAPS.md for supported boundaries. Older WGC audit reports preserve historical findings and are not the current capability inventory.
 
+Use Rust for new code and tests. The default crate is directly reusable
+through Cargo. For bit-level regressions and offline reference checks,
+follow the sibling stkcraft-geocalc-verification skill.
+
 ## Choose the calculation
 
 - A position request uses the position-only SPKPOS/SPKEZP path, including its native iteration and frame semantics. Prefer SpkKernel::position_corrected_in_frame.

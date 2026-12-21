@@ -1,0 +1,174 @@
+//! Read-only probes use the linked Rust library and explicit kernel paths.
+use crate::{ck::CkKernel, DskKernel, Frames, Pck};
+use serde_json::{json, Value};
+
+const PROFILES: &str = "numerical_profiles";
+const RAY: &str = "dsk_ray_probe";
+const FRAME: &str = "frame_transform_probe";
+const CK: &str = "ck_pointing_probe";
+
+fn schema(name: &str) -> Option<(&'static str, Value)> {
+    let file = json!({"type":"string","minLength":1});
+    let number = json!({"type":"number"});
+    let vector = json!({"type":"array","items":number,"minItems":3,"maxItems":3});
+    let spec = match name {
+        PROFILES => (
+            "Report active in-process math profiles and build version. No kernel or environment changes.",
+            json!({}),
+        ),
+        RAY => (
+            "Trace one DSK segment ray. Use a zero-based segment, origin in km and direction in the segment frame.",
+            json!({"dsk":file,"segment":{"type":"integer","minimum":0},"origin_km":vector,"direction":vector}),
+        ),
+        FRAME => (
+            "Evaluate PXFORM and SXFORM with one FK and one text PCK at ET seconds past J2000.",
+            json!({"fk":file,"pck":file,"from":file,"to":file,"epoch_et":number}),
+        ),
+        CK => (
+            "Query CKGP or CKGPAV in J2000. Supply encoded spacecraft ticks and explicit tolerance in ticks.",
+            json!({
+                "ck":file,"instrument":{"type":"integer","minimum":i32::MIN,"maximum":i32::MAX},
+                "ticks":number,"tolerance_ticks":{"type":"number","minimum":0},
+                "angular_velocity":{"type":"boolean"}
+            }),
+        ),
+        _ => return None,
+    };
+    Some(spec)
+}
+pub(super) fn definitions() -> impl Iterator<Item = Value> {
+    [PROFILES, RAY, FRAME, CK].into_iter().map(|name| {
+        let (description, properties) = schema(name).unwrap();
+        let required: Vec<_> = properties.as_object().unwrap().keys().collect();
+        json!({
+            "name":name,"description":description,
+            "inputSchema":{"type":"object","properties":properties,"required":required,"additionalProperties":false},
+            "annotations":{"readOnlyHint":true,"destructiveHint":false,"openWorldHint":false}
+        })
+ })
+}
+
+pub(super) fn validate(name: &str, args: &Value) -> Option<Result<(), String>> {
+    let (_, fields) = schema(name)?;
+    let fields = fields.as_object().unwrap();
+    let Some(object) = args.as_object() else {
+        return Some(Err("arguments must be an object".into()));
+    };
+    if object.len() != fields.len() {
+        return Some(Err("supply exactly the advertised arguments".into()));
+    }
+    let finite = |v: &Value| v.as_f64().is_some_and(f64::is_finite);
+    for (key, field) in fields {
+        let value = &args[key];
+        let valid = match field["type"].as_str().unwrap() {
+            "number" => {
+                finite(value) && (key != "tolerance_ticks" || value.as_f64().unwrap() >= 0.)
+            }
+            "integer" if key == "segment" => value
+                .as_u64()
+                .and_then(|x| usize::try_from(x).ok())
+                .is_some(),
+            "integer" => value.as_i64().and_then(|x| i32::try_from(x).ok()).is_some(),
+            "boolean" => value.is_boolean(),
+            "string" => value
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty() && !s.contains(['\0', '\n', '\r'])),
+            "array" => value
+                .as_array()
+                .is_some_and(|v| v.len() == 3 && v.iter().all(finite)),
+            _ => false,
+        };
+        if !valid {
+            return Some(Err(format!("missing or invalid {key}")));
+        }
+    }
+    Some(Ok(()))
+}
+fn profiles() -> Value {
+    json!({"version":env!("CARGO_PKG_VERSION"),"rotation":crate::rotation_math_profile(),"frame":crate::frame::frame_math_profile(),"ck":crate::ck::ck_math_profile(),"orbit":crate::orbit::orbit_math_profile(),"orbit_asin":crate::orbit::orbit_asin_profile()})
+}
+fn bits(value: &Value) -> Result<Value, String> {
+    match value {
+        Value::Number(n) if n.is_f64() => {
+            Ok(json!(format!("{:016x}", n.as_f64().unwrap().to_bits())))
+        }
+        Value::Array(a) => a
+            .iter()
+            .map(bits)
+            .collect::<Result<Vec<_>, _>>()
+            .map(Value::Array),
+        Value::Object(m) => m
+            .iter()
+            .map(|(k, v)| Ok((k.clone(), bits(v)?)))
+            .collect::<Result<_, _>>()
+            .map(Value::Object),
+        Value::Null => Err("non-finite probe result".into()),
+        _ => Ok(value.clone()),
+    }
+}
+pub(super) fn call(name: &str, args: &Value) -> Result<Value, String> {
+    let string = |key: &str| args[key].as_str().unwrap();
+    let num = |key: &str| args[key].as_f64().unwrap();
+    let vec3 = |key: &str| std::array::from_fn(|i| args[key][i].as_f64().unwrap());
+    let error = |e: crate::GeoError| e.to_string();
+    let data = match name {
+        PROFILES => return Ok(profiles()),
+        RAY => {
+            let kernel = DskKernel::open(string("dsk")).map_err(error)?;
+            let segment = kernel
+                .segments()
+                .get(args["segment"].as_u64().unwrap() as usize)
+                .ok_or("segment out of range")?;
+            match segment
+                .ray_intercept(vec3("origin_km"), vec3("direction"))
+                .map_err(error)?
+            {
+                Some((id, p)) => {
+                    json!({"found":true,"plate_id":id,"point_km":p,"normal":segment.plate_normal(id).map_err(error)?})
+                }
+                None => json!({"found":false}),
+            }
+        }
+        FRAME => {
+            let frames = Frames::open(string("fk")).map_err(error)?;
+            let pck = Pck::open(string("pck")).map_err(error)?;
+            let (from, to, et) = (string("from"), string("to"), num("epoch_et"));
+            let px = frames.pxform_in(from, to, et, Some(&pck)).map_err(error)?;
+            let x = frames
+                .pxform_with_derivative(from, to, et, Some(&pck))
+                .map_err(error)?;
+            let mut sx = [[0.; 6]; 6];
+            for i in 0..3 {
+                sx[i][..3].copy_from_slice(&x.rotation[i]);
+                sx[i + 3][..3].copy_from_slice(&x.rotation_dot[i]);
+                sx[i + 3][3..].copy_from_slice(&x.rotation[i]);
+            }
+            json!({"pxform":px,"sxform":sx})
+        }
+        CK => {
+            let k = CkKernel::open(string("ck")).map_err(error)?;
+            let id = args["instrument"].as_i64().unwrap() as i32;
+            let (tick, tol) = (num("ticks"), num("tolerance_ticks"));
+            let av = args["angular_velocity"].as_bool().unwrap();
+            let hit = if av {
+                k.ckgpav(id, tick, tol, 1)
+            } else {
+                k.ckgp(id, tick, tol, 1)
+            }
+            .map_err(error)?;
+            match hit {
+                Some(p) => {
+                    let mut v = json!({"found":true,"clock":p.clock,"rotation":p.rotation});
+                    if av {
+                        v["angular_velocity_rad_s"] =
+                            json!(p.angular_velocity.ok_or("missing angular velocity")?)
+                    }
+                    v
+                }
+                None => json!({"found":false}),
+            }
+        }
+        _ => return Err("unknown probe".into()),
+    };
+    Ok(json!({"profiles":profiles(),"values":data,"binary64":bits(&data)?}))
+}

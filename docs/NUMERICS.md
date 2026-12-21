@@ -130,9 +130,7 @@ Inspect each effective profile with the listed wgc_geometry option.
 | STKCRAFT_CK_MATH | portable | --ck-math-profile | CK axis-angle extraction and AXISAR |
 
 The last two require the wgc-glibc-rotation feature and
-STKCRAFT_WGC_GLIBC_ROT3=1. Without both they report native. Run
-tools/verify_wgc_examples.py --portable with an MCP build containing this
-feature to check the combined profile. Native execution remains separate.
+STKCRAFT_WGC_GLIBC_ROT3=1. Without both they report native. Enable all three variables above for the combined profile. Native execution remains separate.
 
 The portable orbital path reduces atan2 to the first octant and retains
 the division residual. For positive orbital bases it evaluates the three

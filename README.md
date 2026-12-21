@@ -60,16 +60,18 @@ The project selects the static Windows CRT after native diagnostics reproduced
 the earlier remote runtime differences. See [the runtime investigation](docs/reference/RUNTIME_MATH_INVESTIGATION.md).
 Complete WebGeocalc
 option-level conformance remains open; see the gap register above.
-The crate requires Rust 1.75 or newer and uses `std`.
+Use the [verification skill](.agents/skills/stkcraft-geocalc-verification/SKILL.md) with the [four Rust MCP probes](docs/MCP.md#read-only-rust-probes) to inspect profiles, DSK intersections, frame transforms and CK pointing.
+
+The crate requires Rust 1.75 or newer and uses `std`. Other Cargo projects can depend directly on the library without Python, CSPICE or the web workspace. The independent Rust oracle checks live in a separate, unpublished package under `tools/reference/checks`.
 
 ```sh
-cargo add stkcraft-geocalc@=0.2.11
-cargo install stkcraft-geocalc --version 0.2.11 --locked --features mcp --bins
+cargo add stkcraft-geocalc@=0.2.12
+cargo install stkcraft-geocalc --version 0.2.12 --locked --features mcp --bins
 ```
 
 ```toml
 [dependencies]
-stkcraft-geocalc = "=0.2.11"
+stkcraft-geocalc = "=0.2.12"
 ```
 
 The optional `mcp` feature installs `stkcraft-geocalc-mcp` alongside
@@ -85,7 +87,7 @@ sets the linker mode in `.cargo/config.toml`. Cargo registry installation and
 downstream library projects must supply their own configuration:
 
 ```powershell
-cargo install stkcraft-geocalc --version 0.2.11 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
+cargo install stkcraft-geocalc --version 0.2.12 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
 ```
 
 See [the numerical profile](docs/NUMERICS.md#windows-runtime-profile) for library

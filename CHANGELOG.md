@@ -3,6 +3,28 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.12] - 2026-12-22
+
+### Added
+
+- Expose four read-only Rust MCP tools for numerical profiles, DSK rays,
+  frame transforms and encoded CK pointing. Return exact floating-point
+  bits alongside spatial values. Add the stkcraft-geocalc-verification
+  Agent Skill and stdio regression tests against N0067 controls.
+
+### Changed
+
+- Verify all 705 orbital scalar controls at 384 and 512 bits with an
+  independent Rust package. The same tool can replay all 2,124 spatial
+  queries against a hash-checked Windows or Linux CSPICE N0067 library.
+  Keep verification dependencies outside the published library.
+
+### Removed
+
+- Remove the three Python capture scripts introduced in the previous
+  checkpoint and restore the existing verification scripts. Keep the
+  original reference data unchanged. Cargo consumers need only Rust.
+
 ## [0.2.11] - 2026-12-21
 
 ### Added

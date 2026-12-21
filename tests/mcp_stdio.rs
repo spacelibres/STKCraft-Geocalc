@@ -39,7 +39,7 @@ fn mcp_stdio_initialize_discovery_and_notification_silence() {
     ]);
     assert_eq!(response.len(), 3);
     assert_eq!(response[0]["result"]["protocolVersion"], "2025-11-25");
-    assert_eq!(response[1]["result"]["tools"].as_array().unwrap().len(), 25);
+    assert_eq!(response[1]["result"]["tools"].as_array().unwrap().len(), 29);
     assert!(response[2].get("result").is_some());
 }
 #[test]
@@ -444,4 +444,83 @@ fn mcp_location_preserves_native_frame_matrix_bits() {
             }
         }
     }
+}
+#[test]
+fn mcp_spatial_probes_preserve_native_bits_and_misses() {
+    let call = |name: &str, args: Value| {
+        json!({"jsonrpc":"2.0","id":name,"method":"tools/call","params":{"name":name,"arguments":args}}).to_string()
+    };
+    let ray = |origin: Value, direction: Value| {
+        call(
+            "dsk_ray_probe",
+            json!({"dsk":"tests/golden/dsk/optimized.bds","segment":0,"origin_km":origin,"direction":direction}),
+        )
+    };
+    let ck = |t: f64, tol: f64| {
+        call(
+            "ck_pointing_probe",
+            json!({"ck":"target/kernels/cassini/12289_12294ra.bc","instrument":-82000,"ticks":t,"tolerance_ticks":tol,"angular_velocity":true}),
+        )
+    };
+    let replies = run(&[
+        init(),
+        json!({"jsonrpc":"2.0","method":"notifications/initialized"}).to_string(),
+        call("numerical_profiles", json!({})),
+        ray(json!([20, 0, 0]), json!([-17, -5e-324, 0])),
+        ray(json!([20, 20, 20]), json!([-1, 0, 0])),
+        call(
+            "frame_transform_probe",
+            json!({"fk":"tests/golden/dynamic_euler.tf","pck":"target/kernels/pck00011.tpc","from":"DYN_EULER_0","to":"J2000","epoch_et":123.45599999999999}),
+        ),
+        ck(264890772383.99997, 0.),
+        ck(264890772384., 0.),
+        ck(1., -1.),
+        call("numerical_profiles", json!({"profile":"portable"})),
+        ray(json!([0, 0]), json!([1, 0, 0])),
+    ]);
+    assert_eq!(replies.len(), 10);
+    let result = |i: usize| &replies[i]["result"]["structuredContent"];
+    assert_eq!(result(1)["version"], env!("CARGO_PKG_VERSION"));
+    for (i, reply) in replies.iter().enumerate().take(7).skip(2) {
+        assert_eq!(result(i)["profiles"], *result(1), "{reply:?}");
+    }
+    for i in [3, 5] {
+        assert_eq!(result(i)["values"], json!({"found":false}));
+    }
+    for reply in &replies[7..] {
+        assert_eq!(reply["error"]["code"], -32602);
+    }
+    let golden = |prefix: &str, n: usize| {
+        include_str!("golden/spatial_edges.csv")
+            .lines()
+            .find(|l| l.starts_with(prefix))
+            .unwrap()
+            .split(',')
+            .skip(n)
+            .map(|x| json!(format!("{:016x}", x.parse::<f64>().unwrap().to_bits())))
+            .collect::<Vec<_>>()
+    };
+    let dsk = &result(2)["binary64"];
+    assert_eq!(dsk["plate_id"], 8);
+    let expected = golden("dsk,optimized,0.0,20.0,0.0,0.0,-17.0,-5e-324,", 10);
+    assert_eq!(dsk["point_km"], json!(expected[..3]));
+    assert_eq!(dsk["normal"], json!(expected[3..]));
+    let flat = |v: &Value| {
+        v.as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|r| r.as_array().unwrap().clone())
+            .collect::<Vec<_>>()
+    };
+    for (key, mode) in [("pxform", "px"), ("sxform", "sx")] {
+        assert_eq!(
+            flat(&result(4)["binary64"][key]),
+            golden(&format!("{mode},DYN_EULER_0,J2000,123.45599999999999,"), 4)
+        );
+    }
+    let hit = &result(6)["binary64"];
+    let expected = golden("ck,cassini,-82000.0,264890772384.0,0.0,1.0,", 6);
+    assert_eq!(hit["clock"], expected[0]);
+    assert_eq!(flat(&hit["rotation"]), expected[1..10]);
+    assert_eq!(hit["angular_velocity_rad_s"], json!(expected[10..]));
 }

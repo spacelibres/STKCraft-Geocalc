@@ -157,8 +157,8 @@ even when its magnitude is small. Keep complete_webgeocalc_parity false.
 
 ## SCI-020 through SCI-023 - orbital scalars and spatial boundaries
 
-- SCI-020 regenerates tests/golden/orbit_math.txt using
-  tools/capture_orbit_math.py with 110-digit Decimal arithmetic.
+- SCI-020 independently recomputes tests/golden/orbit_math.txt using
+  Rust arbitrary-precision arithmetic at both 384 and 512 bits.
   Compare binary64 bits for 579 atan2, 81 power, 15 log and 30 sinh cases.
   Preserve signed zeros. The 163 rows in portable_orbits.txt are a separate
   GeoCalc reproducibility control from Windows, also replayed on Linux.
@@ -183,15 +183,20 @@ even when its magnitude is small. Keep complete_webgeocalc_parity false.
   and requested angular velocity exactly. Clock tolerance is a query input.
   There are 410 hits and 178 misses.
 
-Run python tools/bootstrap_reference.py --kernels-only first. From the
-repository root, capture stdout of python tools/capture_spatial_edges.py
-on Windows with SpiceyPy 8.3.0. Compare to tests/golden/spatial_edges.csv.
-On Linux run python tools/capture_linux_spatial.py /path/to/libcspice.so
-against the same inputs and compare stdout to spatial_linux_delta.csv
-in the same directory. Both generators check the library hashes in
-docs/reference/native-cross-platform/metadata.json. The delta stores
-zero-based row numbers and complete replacement outputs. Linux N0067
-differs on 216 frame and four CK type 3 queries. No DSK query differs.
-Keep Windows native and portable Linux-reference tests separate. Run
+From the repository root with the pinned kernels available, run
+
+~~~sh
+cargo run --locked --release --manifest-path tools/reference/checks/Cargo.toml
+cargo run --locked --release --manifest-path tools/reference/checks/Cargo.toml -- /path/to/libcspice.so
+~~~
+
+The first command runs the scalar checks only. Supply the trusted local
+N0067 library path for the full replay (cspice.dll on Windows). The tool
+verifies the library hash against docs/reference/native-cross-platform/metadata.json
+before loading it. The original inputs and Windows results are preserved
+in tests/golden/spatial_edges.csv. The Linux delta in spatial_linux_delta.csv
+stores zero-based indices and complete replacement outputs for 216 frame
+and four CK type 3 queries. No DSK query differs. The tool recomputes
+the responses without rewriting the evidence. Run the library checks with
 cargo test --locked --release --all-features --test portable_orbits --test spatial_edges
 and cargo test --locked --release --all-features --lib scalar_rounding_controls.

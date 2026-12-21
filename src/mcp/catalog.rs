@@ -141,6 +141,7 @@ pub fn definitions() -> Vec<Value> {
         tools.push(json!({"name":spec.name,"description":format!("{} through the existing {} backend. Epochs and GF confinement are ET seconds, distances km, GF angular references degrees. See geocalc://manual for the exact contract and supported subset.",spec.name,spec.mode),"inputSchema":{"type":"object","additionalProperties":false,"properties":properties,"required":required},"annotations":{"readOnlyHint":true,"destructiveHint":false,"openWorldHint":false},"outputSchema":output_schema()}));
     }
     tools.push(json!({"name":"calculate_csv","description":"Full allowlisted wgc_geometry/wgc_gf CSV bridge; no arbitrary executable, arguments, shell or environment. Returns exact raw CSV and typed table cells. See geocalc://manual for per-mode fields.","inputSchema":{"type":"object","additionalProperties":false,"required":["calculator","queries","kernels"],"properties":{"calculator":{"type":"string","enum":raw_modes()},"queries":{"type":"array","minItems":1,"maxItems":1,"items":{"type":"string"}},"kernels":kernel_schema()}},"outputSchema":output_schema(),"annotations":{"readOnlyHint":true,"destructiveHint":false,"openWorldHint":false}}));
+    tools.extend(super::probes::definitions());
     tools
 }
 fn output_schema() -> Value {

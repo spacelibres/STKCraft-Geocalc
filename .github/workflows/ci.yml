@@ -48,6 +48,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Recompute orbital controls in Rust
+        run: cargo run --release --locked --target-dir target/reference-checks --manifest-path tools/reference/checks/Cargo.toml
       - name: Check release metadata
         run: python tools/check_release.py
       - name: Check formatting
@@ -78,7 +80,13 @@ jobs:
           cargo test --locked --release --features wgc-glibc-rotation --test orbit_edges portable_periapsis_linux_n0067
           cargo test --locked --release --features wgc-glibc-rotation --lib scalar_rounding_controls
           cargo test --locked --release --features wgc-glibc-rotation --test portable_orbits --test spatial_edges
-          python tools/verify_wgc_examples.py --portable
+      - name: Replay combined profiles
+        if: runner.os != 'Windows'
+        env:
+          STKCRAFT_ORBIT_MATH: portable
+          STKCRAFT_FRAME_MATH: portable
+          STKCRAFT_CK_MATH: portable
+        run: python tools/verify_wgc_examples.py --portable
       - name: Preserve platform display comparisons
         if: always() && runner.os != 'Windows'
         uses: actions/upload-artifact@v4
@@ -135,6 +143,10 @@ jobs:
         run: python tools/verify_boundary_matrix.py --native --bin-dir target/strict-verification/cargo/release
       - run: python tools/verify_finder_products.py --native --bin-dir target/strict-verification/cargo/release
       - run: python tools/verify_wgc_examples.py --portable --bin-dir target/strict-verification/cargo/release
+        env:
+          STKCRAFT_ORBIT_MATH: portable
+          STKCRAFT_FRAME_MATH: portable
+          STKCRAFT_CK_MATH: portable
       - name: Preserve the exact Windows binaries exercised by the Release tests
         uses: actions/upload-artifact@v4
         with:

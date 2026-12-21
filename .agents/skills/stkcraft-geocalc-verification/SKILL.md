@@ -1,0 +1,50 @@
+---
+name: stkcraft-geocalc-verification
+description: Verify STKCraft GeoCalc numerical reproducibility with Rust, MCP and pinned N0067 controls. Use for orbital rounding, DSK plate selection, frame derivatives, CK coverage edges and cross-platform bit differences.
+---
+
+# GeoCalc precision checks
+
+Work in the GeoCalc checkout. Use the Rust library directly for integration.
+Keep native and portable runs in separate processes. Record kernel hashes,
+load order, input units, version and effective profiles before comparing.
+
+## Inspect a live server
+
+Discover tools with tools/list. Call numerical_profiles with an empty object.
+If the probes are missing, inspect the server version and build from the
+checkout with cargo build --locked --release --features mcp,wgc-glibc-rotation --bins.
+Use the stdio lifecycle in docs/MCP.md. Probe calls take direct arguments.
+Never pass an executable, reference library or profile switch through MCP.
+
+- For DSK plate ties call dsk_ray_probe. Preserve the segment index and the
+  segment-frame ray. Compare found, one-based plate ID, point and normal.
+- For dynamic Euler frames call frame_transform_probe. Compare PXFORM and
+  the entire SXFORM independently, including derivative entries and signed
+  zero. The rotation blocks can differ from the position-only calculation.
+- For attitude endpoints call ck_pointing_probe using encoded ticks. Check
+  the endpoint and its immediately adjacent binary64 values. Preserve
+  tolerance_ticks and angular_velocity. Record clock, rotation and optional
+  angular velocity for hits. A miss differs from a file or validation error.
+
+Read binary64 for exact hex comparisons. See docs/MCP.md for runnable
+examples. Use tests/mcp_stdio.rs to replay those requests over stdio.
+
+## Recompute independent controls
+
+Run from the repository root with the checked-in lock files.
+
+~~~sh
+cargo run --locked --release --target-dir target/reference-checks --manifest-path tools/reference/checks/Cargo.toml
+cargo test --locked --release --all-features --lib scalar_rounding_controls
+cargo test --locked --release --all-features --test portable_orbits --test spatial_edges
+cargo test --locked --release --all-features --test mcp_stdio mcp_spatial_probes
+~~~
+
+The first command checks the scalar inputs at 384 and 512 bits. Append
+-- followed by the trusted local CSPICE N0067 library path for the spatial
+replay. The pinned PCK and Cassini CK must be present. Consult SCI-020
+through SCI-023 in docs/science/PLAN.md for input coverage and hashes.
+Use docs/NUMERICS.md for the opt-in variables. Never rewrite controls to
+make a failure disappear. Report mismatches by input, field and raw bits.
+Keep reproducibility, native parity and NASA display equality separate.

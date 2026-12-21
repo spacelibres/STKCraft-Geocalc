@@ -8,6 +8,13 @@ Code comments, scientific contracts, examples, Agent Skills, changelogs and comm
 
 For visual work use C:/Users/stone/.codex/skills/spacelibre-vi/SKILL.md and its approved source at https://github.com/spacelibres/vi. Backend/plain-text work does not require graphic changes.
 
+## Implementation language
+
+GeoCalc is a directly reusable Rust library. Write new code, tests and
+verification tools in Rust. Do not introduce Python or other languages.
+Only code strictly necessary for WASM integration is exempt. Keep offline
+reference dependencies out of the public library dependency graph.
+
 ## Organization and precision
 
 Keep modules in the responsibility groups documented in docs/ARCHITECTURE.md. Preserve root public APIs. No unrounded numerical mismatch is accepted through a tolerance, output exclusion, input adjustment or approximation.

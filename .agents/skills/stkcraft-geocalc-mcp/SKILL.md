@@ -17,13 +17,18 @@ Run target/release/stkcraft-geocalc-mcp from the checkout (append .exe on Window
 
 Initialize the connection with the client's supported protocol version and capabilities, send notifications/initialized, then call tools/list. Use the schemas actually returned by that server version. Do not invent arguments, aliases, tool names, or a network endpoint from a WGC example.
 
+For precision diagnostics, call numerical_profiles with {}. Use dsk_ray_probe,
+frame_transform_probe or ck_pointing_probe with direct paths and inspect
+values and binary64. See the sibling stkcraft-geocalc-verification skill
+for the boundary checks. These probes run in the Rust server process.
+
 The advertised family tools cover geometry calculations and the gf_* event-search families. Route an ordinary six-component Moon/Earth state to state_vector, a direction-only calculation to pointing_direction, and an event interval to the corresponding gf_* tool, such as gf_distance_search. An angular quantity at an epoch is a geometry calculation; searching when it crosses a threshold is a finder calculation.
 
 The calculate_csv tool is an explicit bridge for the advertised calculator modes and CSV queries. Use it only when the family tool does not express the needed option or the user specifically requests the bridge. Its allowlist is not permission to run arbitrary executables, shell commands, environment settings, or files as code.
 
 ## Supply a reproducible scientific context
 
-Tools accept a kernels object. Follow its returned schema for SPK, PCK, FK, CK, LSK, SCLK, and optional instrument IK inputs. Arrays preserve loading order; later data can override earlier data. A path to a similarly named subset kernel does not reproduce the requested full ephemeris.
+Family tools and calculate_csv accept a kernels object. Follow its returned schema for SPK, PCK, FK, CK, LSK, SCLK, and optional instrument IK inputs. Arrays preserve loading order; later data can override earlier data. A path to a similarly named subset kernel does not reproduce the requested full ephemeris.
 
 - States and positions need covering SPKs for both bodies and their center chains.
 - Body-fixed surfaces require the actual shape/orientation PCK and any frame-association FKs. Dynamic frames need the selected ephemeris attached by the backend.

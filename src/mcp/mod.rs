@@ -1,6 +1,7 @@
 //! Stdio JSON-RPC MCP server. All calculations reuse fixed CLI backends.
 mod backend;
 mod catalog;
+mod probes;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 const MAX_MESSAGE: usize = 1_048_576;
@@ -137,20 +138,23 @@ impl Server {
                 let Some(name) = params.get("name").and_then(Value::as_str) else {
                     return Some(error(id, -32602, "tools/call requires name"));
                 };
-                if name != "calculate_csv"
-                    && !catalog::specifications().iter().any(|s| s.name == name)
-                {
-                    return Some(error(id, -32602, "unknown tool"));
-                }
                 let args = params
                     .get("arguments")
                     .cloned()
                     .unwrap_or_else(|| json!({}));
-                if let Err(message) = backend::prepare(name, &args) {
+                let probe = probes::validate(name, &args);
+                let is_probe = probe.is_some();
+                if let Err(message) =
+                    probe.unwrap_or_else(|| backend::prepare(name, &args).map(|_| ()))
+                {
                     return Some(error(id, -32602, &message));
                 }
                 match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    backend::call(name, &args)
+                    if is_probe {
+                        probes::call(name, &args)
+                    } else {
+                        backend::call(name, &args)
+                    }
                 })) {
                     Ok(Ok(data)) => {
                         json!({"content":[{"type":"text","text":data.to_string()}],"structuredContent":data,"isError":false})

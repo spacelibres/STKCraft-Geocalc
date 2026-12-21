@@ -43,9 +43,35 @@ Implemented methods are initialize, server/discover, ping, tools/list, tools/cal
 
 References: official [stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [legacy lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle), [modern versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) and [discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover). The published [STKCraft Time MCP source](https://github.com/spacelibres/STKCraft-time/blob/main/src/mcp.rs) supplied the project pattern; this adapter has its own validation and dispatch.
 
+## Read-only Rust probes
+
+Discovery returns 24 family tools, one CSV bridge and four probes. The
+probes run inside the Rust server and take direct arguments. They require
+no SPK. After initialization send each JSON object as one line.
+
+~~~jsonl
+{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"numerical_profiles","arguments":{}}}
+{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"dsk_ray_probe","arguments":{"dsk":"tests/golden/dsk/optimized.bds","segment":0,"origin_km":[20,0,0],"direction":[-17,-5e-324,0]}}}
+{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"frame_transform_probe","arguments":{"fk":"tests/golden/dynamic_euler.tf","pck":"target/kernels/pck00011.tpc","from":"DYN_EULER_0","to":"J2000","epoch_et":123.45599999999999}}}
+{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"ck_pointing_probe","arguments":{"ck":"target/kernels/cassini/12289_12294ra.bc","instrument":-82000,"ticks":264890772384.0,"tolerance_ticks":0,"angular_velocity":true}}}
+~~~
+
+numerical_profiles reports the server version and effective rotation,
+frame, CK, orbit and half-chord profiles. It does not modify the process
+or inspect external CLI binaries. The other probes return profiles, values
+and binary64 in structuredContent. Each floating-point value has a matching
+16-digit hexadecimal bit string in binary64. Integers and flags retain their
+JSON types. A valid miss returns found=false. File errors return isError=true.
+
+DSK uses a zero-based segment and a one-based plate ID. The point and origin
+are in km in the segment frame. The frame probe accepts one FK and one text
+PCK and returns separate row-major PXFORM and SXFORM matrices. CK uses one
+file, J2000, encoded ticks and explicit tolerance in ticks. Angular velocity
+is in radians per second. No time conversion occurs in a CK probe.
+
 ## Kernel context
 
-Every calculation requires a `kernels` object. Paths are absolute or relative to the server working directory; arrays preserve load order. Ambient STKCRAFT_SPK/LSK/CK/SCLK variables are cleared in child processes and replaced only by this explicit context.
+Each family or CSV calculation requires a `kernels` object. Paths are absolute or relative to the server working directory; arrays preserve load order. Ambient STKCRAFT_SPK/LSK/CK/SCLK variables are cleared in child processes and replaced only by this explicit context.
 
 | Key | Type | Meaning |
 | --- | --- | --- |
@@ -64,7 +90,7 @@ Unknown context keys are rejected. Paths cannot contain comma, pipe, NUL or newl
 
 Epochs and confinement endpoints are ET seconds past J2000; distances are km, velocities km/s and GM km^3/s^2. GF angular references and adjustments are degrees, distance references km, and range-rate references km/s. The GF step is positive and finite. Returned interval duration units follow `duration_units`. Direction components are passed unchanged to the backend.
 
-Successful results contain text JSON plus this `structuredContent` envelope:
+Successful family and CSV results contain text JSON plus this `structuredContent` envelope:
 
 ```json
 {"calculator":"state","backend":"wgc_geometry","columns":["target","observer","epoch_et","correction","x_km"],"rows":[[301.0,399.0,0.0,"NONE",-291608.3847334454]],"rawCsv":"complete original backend output"}

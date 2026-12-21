@@ -1,0 +1,4 @@
+interface:
+  display_name: "STKCraft GeoCalc Verification"
+  short_description: "Check orbital, DSK, frame and attitude bits"
+  default_prompt: "Use $stkcraft-geocalc-verification to check the numerical profiles and verify a spatial boundary against N0067."
