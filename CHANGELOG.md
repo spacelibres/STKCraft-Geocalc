@@ -3,6 +3,17 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.9] - 2026-12-21
+
+### Fixed
+
+- Pin the exact LF-terminated Git blob for the 1,128-request matrix and
+  emit the same bytes on Windows. The initial 0.2.8 check hashed a local
+  CRLF terminator. Linux and macOS rejected that digest before comparison.
+  The reference blob and every expected result are unchanged.
+- Include the phase and illumination validation fixes and the state
+  coverage error mapping from the untagged 0.2.8 checkpoint.
+
 ## [0.2.8] - 2026-12-21
 
 ### Fixed

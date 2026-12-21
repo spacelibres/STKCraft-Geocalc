@@ -3,6 +3,7 @@
 import itertools
 import json
 import math
+import sys
 from copy import deepcopy
 
 import spiceypy as s
@@ -146,4 +147,5 @@ def capture():
 
 
 if __name__ == "__main__":
-    print(json.dumps(capture(), separators=(",", ":"), allow_nan=False))
+    raw = json.dumps(capture(), separators=(",", ":"), allow_nan=False)
+    sys.stdout.buffer.write(raw.encode("utf-8") + b"\n")

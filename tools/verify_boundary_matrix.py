@@ -60,7 +60,7 @@ def main():
     raw = FIXTURE.read_bytes()
     if (
         hashlib.sha256(raw).hexdigest()
-        != "87d3856e68f40f91bb71c76575d5a11e23c1ac3ff005e182d5d148f29b05a745"
+        != "c6d11fdb79174a43eadf0b63c51ba8f5b16912cf1b5347d9243104fc8765a200"
     ):
         raise ValueError("Changed reference matrix")
     data = json.loads(raw)
