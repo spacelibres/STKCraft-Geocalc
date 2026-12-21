@@ -12,7 +12,9 @@ load order, input units, version and effective profiles before comparing.
 ## Inspect a live server
 
 Discover tools with tools/list. Call numerical_profiles with an empty object.
-If the probes are missing, inspect the server version and build from the
+Web mode hides probes. Use a separate local stdio process with
+STKCRAFT_WEB_FULL_OUTPUT unset. If probes are still missing, inspect
+the server version and build from the
 checkout with cargo build --locked --release --features mcp,wgc-glibc-rotation --bins.
 Use the stdio lifecycle in docs/MCP.md. Probe calls take direct arguments.
 Never pass an executable, reference library or profile switch through MCP.

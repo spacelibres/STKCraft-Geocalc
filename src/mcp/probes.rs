@@ -7,6 +7,10 @@ const RAY: &str = "dsk_ray_probe";
 const FRAME: &str = "frame_transform_probe";
 const CK: &str = "ck_pointing_probe";
 
+fn enabled() -> bool {
+    std::env::var("STKCRAFT_WEB_FULL_OUTPUT").as_deref() != Ok("1")
+}
+
 fn schema(name: &str) -> Option<(&'static str, Value)> {
     let file = json!({"type":"string","minLength":1});
     let number = json!({"type":"number"});
@@ -37,7 +41,7 @@ fn schema(name: &str) -> Option<(&'static str, Value)> {
     Some(spec)
 }
 pub(super) fn definitions() -> impl Iterator<Item = Value> {
-    [PROFILES, RAY, FRAME, CK].into_iter().map(|name| {
+    [PROFILES, RAY, FRAME, CK].into_iter().filter(|_|enabled()).map(|name| {
         let (description, properties) = schema(name).unwrap();
         let required: Vec<_> = properties.as_object().unwrap().keys().collect();
         json!({
@@ -49,6 +53,9 @@ pub(super) fn definitions() -> impl Iterator<Item = Value> {
 }
 
 pub(super) fn validate(name: &str, args: &Value) -> Option<Result<(), String>> {
+    if !enabled() {
+        return None;
+    }
     let (_, fields) = schema(name)?;
     let fields = fields.as_object().unwrap();
     let Some(object) = args.as_object() else {

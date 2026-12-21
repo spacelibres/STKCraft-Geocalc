@@ -3,6 +3,15 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.13] - 2026-12-22
+
+### Fixed
+
+- Keep the four local Rust diagnostic tools out of WebGeocalc discovery
+  and reject direct probe calls in web mode. The web workspace retains
+  its 13 geometry tools and 11 event finders. Local stdio clients retain
+  all 29 tools, including the CSV bridge.
+
 ## [0.2.12] - 2026-12-22
 
 ### Added

@@ -45,7 +45,9 @@ References: official [stdio transport](https://modelcontextprotocol.io/specifica
 
 ## Read-only Rust probes
 
-Discovery returns 24 family tools, one CSV bridge and four probes. The
+Web mode (STKCRAFT_WEB_FULL_OUTPUT=1) hides all four probes and rejects
+direct calls. The web workspace filters the CSV bridge and exposes 24
+calculations. Local discovery returns 24 family tools, one CSV bridge and four probes. The
 probes run inside the Rust server and take direct arguments. They require
 no SPK. After initialization send each JSON object as one line.
 

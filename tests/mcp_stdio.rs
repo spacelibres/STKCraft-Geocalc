@@ -3,7 +3,11 @@ use serde_json::{json, Value};
 use std::io::Write;
 use std::process::{Command, Stdio};
 fn run(lines: &[String]) -> Vec<Value> {
+    run_in_mode(lines, false)
+}
+fn run_in_mode(lines: &[String], web: bool) -> Vec<Value> {
     let mut child = Command::new(env!("CARGO_BIN_EXE_stkcraft-geocalc-mcp"))
+        .env("STKCRAFT_WEB_FULL_OUTPUT", if web { "1" } else { "0" })
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -523,4 +527,49 @@ fn mcp_spatial_probes_preserve_native_bits_and_misses() {
     assert_eq!(hit["clock"], expected[0]);
     assert_eq!(flat(&hit["rotation"]), expected[1..10]);
     assert_eq!(hit["angular_velocity_rad_s"], json!(expected[10..]));
+}
+
+#[test]
+fn mcp_web_catalog_excludes_local_probes_and_rejects_direct_calls() {
+    let names = [
+        "numerical_profiles",
+        "dsk_ray_probe",
+        "frame_transform_probe",
+        "ck_pointing_probe",
+    ];
+    let mut requests = vec![
+        init(),
+        json!({"jsonrpc":"2.0","method":"notifications/initialized"}).to_string(),
+        json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}).to_string(),
+    ];
+    for name in names {
+        requests.push(json!({"jsonrpc":"2.0","id":name,"method":"tools/call","params":{"name":name,"arguments":{}}}).to_string());
+    }
+    let web = run_in_mode(&requests, true);
+    let local = run(&requests[..3]);
+    let tools = web[1]["result"]["tools"].as_array().unwrap();
+    let all = local[1]["result"]["tools"].as_array().unwrap();
+    assert_eq!(all.len(), 29);
+    for name in names {
+        assert!(all.iter().any(|t| t["name"] == name));
+        assert!(!tools.iter().any(|t| t["name"] == name));
+    }
+    let families: Vec<_> = tools
+        .iter()
+        .filter(|t| t["name"] != "calculate_csv")
+        .collect();
+    assert_eq!(tools.len(), 25);
+    assert_eq!(families.len(), 24);
+    assert_eq!(
+        families
+            .iter()
+            .filter(|t| t["name"].as_str().unwrap().starts_with("gf_"))
+            .count(),
+        11
+    );
+    assert_eq!(web.len(), 6);
+    for response in &web[2..] {
+        assert_eq!(response["error"]["code"], -32602);
+        assert_eq!(response["error"]["message"], "unknown tool");
+    }
 }
