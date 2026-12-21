@@ -29,7 +29,28 @@ def endpoints():
         if not isinstance(entry.get('kernel_sets'), list) or not entry['kernel_sets'] or any(type(x) is not int or x < 0 for x in entry['kernel_sets']): raise ValueError('NASA kernel_sets must be a nonempty list of IDs.')
     return entries
 
-def payload_for(operation, p, kernel_sets):
+def body_frame(body):
+    names = {301:'MOON', 399:'EARTH', 10:'SUN', 499:'MARS', 602:'ENCELADUS'}
+    if body not in names:
+        raise NotImplementedError('No verified default frame for this body.')
+    return 'IAU_' + names[body]
+
+
+def sub_method(p):
+    method = p.get('method','NEAR_POINT/ELLIPSOID')
+    for key in ('Near point: ellipsoid', 'Intercept: ellipsoid'):
+        if method.upper().replace(': ', '_').replace('/', '_').replace(' ', '_') == key.upper().replace(': ', '_').replace(' ', '_'):
+            return key
+    raise NotImplementedError('Unsupported subpoint method.')
+
+
+def vector(p):
+    return dict(directionVectorType='VECTOR_IN_REFERENCE_FRAME',
+                directionFrame=p.get('direction_frame',p.get('reference_frame','J2000')),
+                directionVectorX=p['x'],directionVectorY=p['y'],directionVectorZ=p['z'])
+
+
+def payload_for(operation, p, kernel_sets, instrument=None):
     common = {'kernels': [{'type': 'KERNEL_SET', 'id': i} for i in kernel_sets]}
     corr = p.get('correction', 'NONE')
     if operation in ('utc_to_et', 'wgc_gps_seconds_to_et'):
@@ -56,12 +77,73 @@ def payload_for(operation, p, kernel_sets):
         elif operation == 'phase_angle': result.update(target=str(p['target']), illuminator=str(p.get('illuminator', 10)))
         else: result.update(specType='TWO_TARGETS', target1=str(p['target1']), target2=str(p['target2']), shape1=p.get('shape1', 'POINT'), shape2=p.get('shape2', 'POINT'), frame1='J2000', frame2='J2000')
         return result
+    if operation in ('frame_transformation','illumination_angles','pointing_direction','sub_solar_point',
+                     'sub_observer_point','surface_intercept_point','tangent_point','planetocentric_solar_longitude'):
+        result = dict(common, **wgc.time_block([p['epoch_et']]), calculationType=operation.upper())
+        if operation == 'pointing_direction':
+            if (p.get('direction_type','POSITION'),p.get('magnitude','UNIT'),p.get('representation','RECTANGULAR')) != ('POSITION','PRESERVE_ORIGINAL','RECTANGULAR'):
+                raise NotImplementedError('Only preserved rectangular position vectors are verified.')
+            return dict(result,direction=dict(directionType='POSITION',observer=str(p['observer']),
+                        target=str(p['target']),aberrationCorrection=corr,antiVectorFlag=p.get('anti',False)),
+                        referenceFrame=p.get('output_frame','J2000'),coordinateRepresentation='RECTANGULAR',
+                        vectorMagnitude='PRESERVE_ORIGINAL')
+        result['aberrationCorrection'] = corr
+        if operation == 'frame_transformation':
+            if corr != 'NONE' or p.get('orientation','MATRIX_ALL_ONE_ROW')!='MATRIX_ALL_ONE_ROW' or p.get('angular_velocity','NOT_INCLUDED')!='NOT_INCLUDED':
+                raise NotImplementedError('Only simultaneous single-row rotation matrices are verified.')
+            return dict(result,frame1=p['frame1'],frame2=p['frame2'],orientationRepresentation='MATRIX_ALL_ONE_ROW',
+                        angularVelocityRepresentation='NOT_INCLUDED')
+        if operation == 'planetocentric_solar_longitude':
+            return dict(result,body=str(p['target']),targetFrame=body_frame(p['target']))
+        result.update(target=str(p['target']),observer=str(p['observer']),
+                      targetFrame=p.get('target_frame') or body_frame(p['target']))
+        if operation == 'illumination_angles':
+            if p.get('illuminator',10)!=10:
+                raise NotImplementedError('This mapping requires solar illumination.')
+            return dict(result,shape1='ELLIPSOID',coordinateRepresentation='PLANETODETIC',
+                        longitude=p['longitude_deg'],latitude=p['latitude_deg'],altitude=p.get('altitude_km',0))
+        if operation == 'tangent_point':
+            direction = (vector(p) if any(p.get(k,0) for k in 'xyz') else
+                         dict(directionVectorType='DIRECTION_TO_OBJECT',directionObject=str(p['target'])))
+            return dict(result,**direction,computationMethod='ELLIPSOID',
+                        correctionLocus=p.get('correction_locus','TANGENT_POINT'),coordinateRepresentation='PLANETOGRAPHIC')
+        result['stateRepresentation']='RECTANGULAR'
+        if operation == 'surface_intercept_point':
+            return dict(result,**vector(p),shape1='ELLIPSOID')
+        return dict(result,subPointType=sub_method(p))
     if operation in FINDERS:
         condition = {'relationalCondition': p.get('relation', '>'), 'referenceValue': p.get('reference', 0)}
         if condition['relationalCondition'] == 'RANGE': condition['upperLimit'] = p['upper']
-        result = {**common, 'calculationType': operation.upper(), 'timeSystem': 'TDB', 'timeFormat': 'SECONDS_PAST_J2000', 'intervals': [{'startTime': str(v['start']), 'endTime': str(v['end'])} for v in p['confinement']], 'timeStep': p['step_seconds'], 'timeStepUnits': 'SECONDS', 'outputTimeSystem': 'TDB', 'outputTimeFormat': 'SECONDS_PAST_J2000', 'outputDurationUnits': 'SECONDS', 'shouldComplementWindow': False, 'intervalAdjustment': 'NO_ADJUSTMENT', 'intervalFiltering': 'NO_FILTERING', 'target': str(p['target']), 'observer': str(p['observer']), 'aberrationCorrection': corr, 'condition': condition}
+        result = {**common, 'calculationType': operation.upper(), 'timeSystem': 'TDB', 'timeFormat': 'SECONDS_PAST_J2000', 'intervals': [{'startTime': str(v['start']), 'endTime': str(v['end'])} for v in p['confinement']], 'timeStep': p['step_seconds'], 'timeStepUnits': 'SECONDS', 'outputTimeSystem': 'TDB', 'outputTimeFormat': 'SECONDS_PAST_J2000', 'outputDurationUnits': 'SECONDS', 'shouldComplementWindow': False, 'intervalAdjustment': 'NO_ADJUSTMENT', 'intervalFiltering': 'NO_FILTERING', 'target': str(p.get('target',0)), 'observer': str(p['observer']), 'aberrationCorrection': corr, 'condition': condition}
         # Additional post-processing is not silently discarded.
         if any(p.get(k) not in (None, False, '', 0, 'NONE', 'NO_ADJUSTMENT', 'NO_FILTERING', 'SECONDS') for k in ('complement', 'adjustment', 'interval_adjustment', 'interval_amount', 'filter', 'filter_threshold', 'duration_units')): raise NotImplementedError('This finder post-processing configuration is not mapped to NASA yet.')
+        if operation in ('gf_target_in_instrument_fov_search','gf_ray_in_fov_search'):
+            if instrument != -82360 or p['observer'] != -82 or kernel_sets != [1]:
+                raise NotImplementedError('Verified FOV mapping requires the Cassini ISS NAC context.')
+            result.pop('condition')
+            result['kernels']=[{'type':'KERNEL_SET','id':5},{'type':'KERNEL','path':'pds/wgc/kernels/spk/de442.bsp'}]
+            result.update(instrument='CASSINI_ISS_NAC',observer='CASSINI')
+            if operation == 'gf_ray_in_fov_search':
+                result.pop('target')
+                return dict(result,**vector(p))
+            return dict(result,shape=p.get('shape1','POINT'),targetFrame=p.get('target_frame') or body_frame(p['target']))
+        if operation == 'gf_occultation_search':
+            result.pop('condition')
+            result['target1'] = result.pop('target')
+            return dict(result,target2=str(p.get('second',10)),
+                        shape1=p.get('shape1','ELLIPSOID'),shape2=p.get('shape2','POINT'),
+                        frame1=body_frame(p['target']),frame2=body_frame(p.get('second',10)),
+                        occultationType=p.get('occultation_type','ANY'))
+        if operation in ('gf_sub_point_search','gf_surface_intercept_point_search','gf_illumination_angles_search'):
+            result['targetFrame']=p.get('target_frame') or body_frame(p['target'])
+            if operation == 'gf_illumination_angles_search':
+                condition['angleType']=p.get('angle','PHASE')
+                return dict(result,illuminator=str(p.get('illuminator',10)),shape1='ELLIPSOID',
+                            coordinateRepresentation='RECTANGULAR',offSurfaceFlag=True,x=p['x'],y=p['y'],z=p['z'])
+            condition.update(coordinateSystem=p.get('coordinate_system','RECTANGULAR'),coordinate=p.get('coordinate','X'))
+            if operation == 'gf_sub_point_search':
+                return dict(result,subPointType=sub_method(p))
+            return dict(result,**vector(p))
         if operation == 'gf_phase_angle_search': result['illuminator'] = str(p.get('illuminator', 10))
         if operation == 'gf_coordinate_search':
             result['referenceFrame'] = p.get('reference_frame', 'J2000')
@@ -113,8 +195,100 @@ SCHEMAS = {'state_vector': [('DATE', 'NUMBER', '', 'TDB seconds past J2000'),
             ('DATE', 'DATE', '', 'Stop Time'),
             ('DURATION', 'NUMBER', 's', 'Duration (secs)')]}
 
+SCHEMAS.update({'frame_transformation': [('DATE', 'NUMBER', '', 'TDB seconds past J2000'),
+                          ('M11', 'NUMBER', '', 'M11'),
+                          ('M12', 'NUMBER', '', 'M12'),
+                          ('M13', 'NUMBER', '', 'M13'),
+                          ('M21', 'NUMBER', '', 'M21'),
+                          ('M22', 'NUMBER', '', 'M22'),
+                          ('M23', 'NUMBER', '', 'M23'),
+                          ('M31', 'NUMBER', '', 'M31'),
+                          ('M32', 'NUMBER', '', 'M32'),
+                          ('M33', 'NUMBER', '', 'M33')],
+ 'illumination_angles': [('DATE', 'NUMBER', '', 'TDB seconds past J2000'),
+                         ('INCIDENCE_ANGLE', 'NUMBER', 'deg', 'Incidence Angle (deg)'),
+                         ('EMISSION_ANGLE', 'NUMBER', 'deg', 'Emission Angle (deg)'),
+                         ('PHASE_ANGLE', 'NUMBER', 'deg', 'Phase Angle (deg)'),
+                         ('OBSERVER_ALTITUDE', 'NUMBER', 'km', 'Observer Distance (km)'),
+                         ('TIME_AT_POINT', 'DATE', '', 'Time at Point'),
+                         ('LIGHT_TIME', 'NUMBER', 's', 'Light Time (s)'),
+                         ('LTST', 'STRING', '', 'Local True Solar Time')],
+ 'pointing_direction': [('DATE', 'NUMBER', '', 'TDB seconds past J2000'),
+                        ('X', 'NUMBER', 'km', 'X (km)'),
+                        ('Y', 'NUMBER', 'km', 'Y (km)'),
+                        ('Z', 'NUMBER', 'km', 'Z (km)')],
+ 'sub_solar_point': [('DATE', 'NUMBER', '', 'TDB seconds past J2000'),
+                     ('X', 'NUMBER', 'km', 'X (km)'),
+                     ('Y', 'NUMBER', 'km', 'Y (km)'),
+                     ('Z', 'NUMBER', 'km', 'Z (km)'),
+                     ('SUB_POINT_RADIUS', 'NUMBER', 'km', 'Sub-Point Radius (km)'),
+                     ('OBSERVER_ALTITUDE', 'NUMBER', 'km', 'Observer Distance (km)'),
+                     ('INCIDENCE_ANGLE', 'NUMBER', 'deg', 'Incidence Angle (deg)'),
+                     ('EMISSION_ANGLE', 'NUMBER', 'deg', 'Emission Angle (deg)'),
+                     ('PHASE_ANGLE', 'NUMBER', 'deg', 'Phase Angle (deg)'),
+                     ('TIME_AT_POINT', 'DATE', '', 'Time at Point'),
+                     ('LIGHT_TIME', 'NUMBER', 's', 'Light Time (s)')],
+ 'sub_observer_point': [('DATE', 'NUMBER', '', 'TDB seconds past J2000'),
+                        ('X', 'NUMBER', 'km', 'X (km)'),
+                        ('Y', 'NUMBER', 'km', 'Y (km)'),
+                        ('Z', 'NUMBER', 'km', 'Z (km)'),
+                        ('SUB_POINT_RADIUS', 'NUMBER', 'km', 'Sub-Point Radius (km)'),
+                        ('OBSERVER_ALTITUDE', 'NUMBER', 'km', 'Observer Distance (km)'),
+                        ('INCIDENCE_ANGLE', 'NUMBER', 'deg', 'Incidence Angle (deg)'),
+                        ('EMISSION_ANGLE', 'NUMBER', 'deg', 'Emission Angle (deg)'),
+                        ('PHASE_ANGLE', 'NUMBER', 'deg', 'Phase Angle (deg)'),
+                        ('TIME_AT_POINT', 'DATE', '', 'Time at Point'),
+                        ('LIGHT_TIME', 'NUMBER', 's', 'Light Time (s)'),
+                        ('LTST', 'STRING', '', 'Local True Solar Time')],
+ 'surface_intercept_point': [('DATE', 'NUMBER', '', 'TDB seconds past J2000'),
+                             ('X', 'NUMBER', 'km', 'X (km)'),
+                             ('Y', 'NUMBER', 'km', 'Y (km)'),
+                             ('Z', 'NUMBER', 'km', 'Z (km)'),
+                             ('INTERCEPT_RADIUS', 'NUMBER', 'km', 'Intercept Radius (km)'),
+                             ('OBSERVER_ALTITUDE', 'NUMBER', 'km', 'Observer Distance (km)'),
+                             ('INCIDENCE_ANGLE', 'NUMBER', 'deg', 'Incidence Angle (deg)'),
+                             ('EMISSION_ANGLE', 'NUMBER', 'deg', 'Emission Angle (deg)'),
+                             ('PHASE_ANGLE', 'NUMBER', 'deg', 'Phase Angle (deg)'),
+                             ('TIME_AT_POINT', 'DATE', '', 'Time at Point'),
+                             ('LIGHT_TIME', 'NUMBER', 's', 'Light Time (s)'),
+                             ('LTST', 'STRING', '', 'Local True Solar Time')],
+ 'tangent_point': [('DATE', 'NUMBER', '', 'TDB seconds past J2000'),
+                   ('TANGENT_POINT_GEOMETRY', 'STRING', '', 'Tangent Point Geometry'),
+                   ('TANGENT_POINT_LONGITUDE', 'NUMBER', 'deg', 'Tangent Point Longitude (deg)'),
+                   ('TANGENT_POINT_LATITUDE', 'NUMBER', 'deg', 'Tangent Point Latitude (deg)'),
+                   ('TANGENT_POINT_ALTITUDE', 'NUMBER', 'km', 'Tangent Point Altitude (km)'),
+                   ('SURFACE_POINT_LONGITUDE', 'NUMBER', 'deg', 'Surface Point Longitude (deg)'),
+                   ('SURFACE_POINT_LATITUDE', 'NUMBER', 'deg', 'Surface Point Latitude (deg)'),
+                   ('SURFACE_POINT_ALTITUDE', 'NUMBER', 'km', 'Surface Point Altitude (km)'),
+                   ('DISTANCE_TO_TANGENT_POINT', 'NUMBER', 'km', 'Distance to Tangent Point (km)'),
+                   ('INCIDENCE_ANGLE', 'NUMBER', 'deg', 'Incidence Angle (deg)'),
+                   ('EMISSION_ANGLE', 'NUMBER', 'deg', 'Emission Angle (deg)'),
+                   ('PHASE_ANGLE', 'NUMBER', 'deg', 'Phase Angle (deg)'),
+                   ('TIME_AT_POINT', 'DATE', '', 'Time at Point'),
+                   ('LIGHT_TIME', 'NUMBER', 's', 'Light Time (s)'),
+                   ('LTST', 'STRING', '', 'Local True Solar Time')],
+ 'planetocentric_solar_longitude': [('DATE', 'NUMBER', '', 'TDB seconds past J2000'),
+                                    ('PLANETOCENTRIC_SOLAR_LONGITUDE', 'NUMBER', 'deg', 'Planetocentric L_s (deg)')]})
+
+SURFACE_FIELDS = dict(DATE='epoch_et', INCIDENCE_ANGLE='incidence_deg',
+    EMISSION_ANGLE='emission_deg', PHASE_ANGLE='phase_deg', OBSERVER_ALTITUDE='range_km',
+    TIME_AT_POINT='surface_epoch_et', LIGHT_TIME='light_time_s', LTST='local_solar_time',
+    X='x_km', Y='y_km', Z='z_km', SUB_POINT_RADIUS='radius_km', INTERCEPT_RADIUS='radius_km')
+for operation in ('illumination_angles','sub_observer_point','sub_solar_point','surface_intercept_point'):
+    MAPS[operation] = SURFACE_FIELDS
+MAPS['tangent_point'] = dict(SURFACE_FIELDS, TANGENT_POINT_GEOMETRY='geometry',
+    TANGENT_POINT_LONGITUDE='tangent_longitude_deg', TANGENT_POINT_LATITUDE='tangent_latitude_deg',
+    TANGENT_POINT_ALTITUDE='tangent_altitude_km', SURFACE_POINT_LONGITUDE='surface_longitude_deg',
+    SURFACE_POINT_LATITUDE='surface_latitude_deg', SURFACE_POINT_ALTITUDE='surface_altitude_pgr_km',
+    DISTANCE_TO_TANGENT_POINT='range_km')
+MAPS['planetocentric_solar_longitude'] = dict(DATE='epoch_et', PLANETOCENTRIC_SOLAR_LONGITUDE='longitude_deg')
+MAPS['pointing_direction'] = dict(DATE='epoch_et', X='value1', Y='value2', Z='value3')
+MAPS['frame_transformation'] = {c[0]:c[0] for c in SCHEMAS['frame_transformation']}
+
 FINDERS = frozenset(('gf_distance_search', 'gf_range_rate_search', 'gf_phase_angle_search',
-                     'gf_coordinate_search', 'gf_angular_separation_search'))
+                     'gf_coordinate_search', 'gf_angular_separation_search',
+                     'gf_sub_point_search', 'gf_illumination_angles_search', 'gf_surface_intercept_point_search',
+                     'gf_occultation_search', 'gf_target_in_instrument_fov_search', 'gf_ray_in_fov_search'))
 
 
 def mismatch(reason):
@@ -170,6 +344,12 @@ def compare(operation, local, remote, parameters=None):
                 if output_id not in unmapped: unmapped.append(output_id or f'column {i + 1}')
                 continue
             local_value = own[own_columns.index(local_name)]
+            if schema in SCHEMAS and col['type'] == 'STRING':
+                if not all(isinstance(v,str) and v.strip() for v in (local_value,reference[i])):
+                    return mismatch('Invalid text output.')
+                cells.append(dict(row=row_index+1,field=col['name'],local=local_value,formatted=local_value,
+                                  nasa=reference[i],difference='',equal=local_value==reference[i]))
+                continue
             if schema in SCHEMAS:
                 numeric = (float, int, Decimal)
                 expected = str if col['type'] == 'DATE' else numeric
@@ -194,9 +374,10 @@ def main(request):
     attempts = []
     for entry in endpoints():
         try:
-            payload = payload_for(request['operation'], request['parameters'], entry['kernel_sets'])
+            payload = payload_for(request['operation'], request['parameters'], entry['kernel_sets'],request.get('instrument'))
         except NotImplementedError as error:
             return {'status':'unsupported','message':str(error),'attempts':attempts}
+        entry = dict(entry,kernel_sets=[k['id'] for k in payload['kernels'] if k['type']=='KERNEL_SET'])
         wgc.API_BASE = validate_url(entry['url'])
         try:
             remote = wgc.Wgc(False, 25).run(payload)

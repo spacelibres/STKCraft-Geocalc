@@ -3,6 +3,27 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.6] - 2026-12-21
+
+### Fixed
+
+- Preserve the sign of zero in text PCK rotation matrices by applying
+  the two ROTMAT row rotations used in EUL2M. Cover both Earth frame
+  directions at J2000.
+
+### Added
+
+- Enable live WGC comparison for eight more calculators and six more
+  finders in web 0.1.5. Include the frame epoch and full intercept
+  measurements in web output. Use Cassini ISS NAC for the two FOV examples.
+- Replay 24 captured WGC2 examples across three CI platforms. Check 143
+  displayed cells and reject damaged tables. Add Windows N0067 checks for
+  70 matrices and 1,039 Time calls. Trace the Moon periapsis discrepancy
+  to a one-ULP inverse sine difference between the recorded native runs.
+
+Full numerical parity remains unverified. Four Windows surface display
+discrepancies remain open outside the 24 example requests.
+
 ## [0.2.5] - 2026-12-21
 
 ### Fixed

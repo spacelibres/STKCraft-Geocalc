@@ -1750,7 +1750,10 @@ fn convert_angle(value: f64, units: &str) -> Result<f64, GeoError> {
 
 // ROTMAT preserves an unchanged row and evaluates two-term row products.
 pub(crate) fn rotate_matrix(matrix: Mat3, angle: f64, axis: usize) -> Mat3 {
-    let (sin, cos) = angle.sin_cos();
+    rotate_rows(matrix, angle.sin_cos(), axis)
+}
+
+pub(crate) fn rotate_rows(matrix: Mat3, (sin, cos): (f64, f64), axis: usize) -> Mat3 {
     let i2 = (axis + 1) % 3;
     let i3 = (axis + 2) % 3;
     let mut out = matrix;
@@ -1793,6 +1796,11 @@ pub fn rotation_math_profile() -> &'static str {
 
 /// SPICE `[A]_3`.
 pub(crate) fn rot3(angle: f64) -> Mat3 {
+    let (sin, cos) = rot3_trig(angle);
+    [[cos, sin, 0.0], [-sin, cos, 0.0], [0.0, 0.0, 1.0]]
+}
+
+pub(crate) fn rot3_trig(angle: f64) -> (f64, f64) {
     #[cfg(feature = "wgc-glibc-rotation")]
     let (sin, cos) = {
         if rotation_math_profile() == "glibc-fma-r3" {
@@ -1803,7 +1811,7 @@ pub(crate) fn rot3(angle: f64) -> Mat3 {
     };
     #[cfg(not(feature = "wgc-glibc-rotation"))]
     let (sin, cos) = angle.sin_cos();
-    [[cos, sin, 0.0], [-sin, cos, 0.0], [0.0, 0.0, 1.0]]
+    (sin, cos)
 }
 
 /// Rotation matrix of a quaternion `(q0, q1, q2, q3)`, scalar part first.

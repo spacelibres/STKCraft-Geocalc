@@ -24,7 +24,10 @@ use std::f64::consts::PI;
 use std::path::Path;
 
 use crate::error::GeoError;
-use crate::frame::{extract_data_blocks, mat_mul, parse_f64, rot1, rot3, Mat3, Value};
+use crate::frame::{
+    extract_data_blocks, mat_mul, parse_f64, rot3, rot3_trig, rotate_matrix, rotate_rows, Mat3,
+    Value,
+};
 
 /// Body constants and orientation records loaded from text and binary PCKs.
 #[derive(Clone, Debug, Default)]
@@ -321,10 +324,11 @@ impl Pck {
         // multiply/subtract, not the language/library fmod operation.
         let prime_meridian = raw_meridian - (2.0 * PI) * (raw_meridian / (2.0 * PI)).trunc();
 
-        let meridian = rot3(prime_meridian);
-        let polar = rot1(PI * 0.5 - declination);
+        // EUL2M applies ROTMAT twice. A general matrix product adds
+        // zero terms that can erase a signed zero at a pole.
         let equinox = rot3(PI * 0.5 + right_ascension);
-        let matrix = mat_mul(&meridian, &mat_mul(&polar, &equinox));
+        let polar = rotate_matrix(equinox, PI * 0.5 - declination, 0);
+        let matrix = rotate_rows(polar, rot3_trig(prime_meridian), 2);
 
         // EUL2XF's 3-1-3 derivative is formed as (dR/dt R^T) R.
         // Keep its exact dot-product order, including zero terms.

@@ -157,7 +157,7 @@ fn build_command(mode: &str, args: &Value) -> Result<(Command, &'static str), St
         command.arg(mode);
     }
     match mode {
-        "frame_rep" => {
+        "frame_rep" | "frame_rep_epoch" => {
             command.arg(joined(&fk)).arg(joined(&pck));
         }
         "frame" | "pointing" => {
@@ -226,7 +226,27 @@ fn build_command(mode: &str, args: &Value) -> Result<(Command, &'static str), St
     Ok((command, backend))
 }
 pub fn call(name: &str, args: &Value) -> Result<Value, String> {
-    let (mode, rows, columns) = prepare(name, args)?;
+    let (mut mode, rows, mut columns) = prepare(name, args)?;
+    // Only the web comparison needs the full SPICE surface and epoch fields.
+    if std::env::var("STKCRAFT_WEB_FULL_OUTPUT").as_deref() == Ok("1") {
+        if name == "surface_intercept_point" {
+            mode = "intercept_vec_full".into();
+            columns.extend(
+                [
+                    "radius_km",
+                    "incidence_deg",
+                    "emission_deg",
+                    "phase_deg",
+                    "surface_epoch_et",
+                    "light_time_s",
+                    "local_solar_time",
+                ]
+                .map(String::from),
+            );
+        } else if name == "frame_transformation" {
+            mode = "frame_rep_epoch".into();
+        }
+    }
     let (mut command, backend) = build_command(&mode, args)?;
     let mut child = command.spawn().map_err(|e| {
         format!("cannot start sibling {backend}: {e}; install all three binaries together")

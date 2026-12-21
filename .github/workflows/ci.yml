@@ -62,6 +62,19 @@ jobs:
           RUSTDOCFLAGS: -D warnings
       - name: Verify crate packaging
         run: cargo package --locked --all-features
+      - name: Replay 24 WGC2 cases with native release binaries
+        if: runner.os != 'Windows'
+        run: |
+          python tools/bootstrap_reference.py --kernels-only
+          cargo build --locked --release --features mcp --bins
+          python tools/verify_wgc_examples.py
+      - name: Preserve platform display comparisons
+        if: always() && runner.os != 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wgc-display-${{ matrix.os }}
+          path: target/strict-verification/contract-24.json
+          if-no-files-found: error
       # Only the Windows job below runs the native exactness acceptance gate.
       # Successful portable builds do not establish bitwise numerical parity.
 
@@ -100,6 +113,9 @@ jobs:
         run: python tools/verify_strict.py
       - name: Compare J2000 state bits directly with CSPICE
         run: python tools/verify_state_sweep.py
+      - run: cargo build --locked --release --manifest-path web/native/Cargo.toml
+      - run: python tools/verify_science.py --bin-dir target/strict-verification/cargo/release
+      - run: python tools/verify_wgc_examples.py --bin-dir target/strict-verification/cargo/release
       - name: Preserve the exact Windows binaries exercised by the Release tests
         uses: actions/upload-artifact@v4
         with:

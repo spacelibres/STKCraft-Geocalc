@@ -52,3 +52,17 @@ untracked subprocess, and records backend-mode counts and runtime hashes.
 An earlier exploratory Linux replay inadvertently ran the structured
 location and frame cases through Windows; its mixed-platform result was
 discarded. The retained Linux report uses the corrected routing.
+
+## Moon argument of periapsis at ET zero
+
+Run python tools/capture_orbit_native.py PATH_TO_CSPICE from the project
+root in each native runtime. The orbit-windows.json and orbit-linux.json
+files retain binary64 data for Moon relative to Earth in J2000 with NONE.
+The states, GM, node and eccentricity vectors and normalized vectors agree.
+For the positive dot product branch of VSEP, the half chord is
+0x1.1e811d9e42dbep-1 on both hosts. The host asin results differ by one ULP.
+Doubling each reproduces both VSEP and OSCELT, yielding 68.05335131996789
+and 68.05335131996787 degrees respectively. The test in
+tools/tests/test_orbit_trace.py checks both reconstructions and input hashes.
+This identifies the divergent operation for these runs. NASA server
+library identity and universal correct rounding remain unknown.

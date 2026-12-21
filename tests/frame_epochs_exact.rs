@@ -51,3 +51,14 @@ fn frame_two_epoch_state_transforms_exact() {
             .join("\n")
     );
 }
+
+// CSPICE N0067 PXFORM and SXFORM agree on these sign bits at J2000.
+#[test]
+fn earth_j2000_signed_zero() {
+    let pck = Pck::open("target/kernels/pck00011.tpc").unwrap();
+    let frames = Frames::new();
+    for (from, to, row, col) in [("J2000", "IAU_EARTH", 0, 2), ("IAU_EARTH", "J2000", 2, 0)] {
+        let matrix = frames.pxform_in(from, to, 0.0, Some(&pck)).unwrap();
+        assert_eq!(matrix[row][col].to_bits(), (-0.0_f64).to_bits());
+    }
+}

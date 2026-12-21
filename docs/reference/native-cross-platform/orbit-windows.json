@@ -1,0 +1,43 @@
+{
+  "toolkit": "CSPICE_N0067",
+  "library": "7fd2dcc58d73ed5293847e67109897caba34240b8f9c38ad739c0b2ec6ce7715",
+  "kernels": {
+    "de442.bsp": "8d5001fab315eeff222cc51f7cf7ffcdb43fb38fb9ac73ff09e09a5b361fd388",
+    "gm_de431.tpc": "15756c162151853f329d473fa00c38d35e62d83c3e25ddceece6516bbd98738b"
+  },
+  "state": [
+    "-0x1.1cc6189f79077p+18",
+    "-0x1.04773554db146p+18",
+    "-0x1.29467caf3b883p+16",
+    "0x1.497cf22e326d5p-1",
+    "-0x1.550971e8fa1acp-1",
+    "-0x1.348eb9c2f5956p-2"
+  ],
+  "gm": "0x1.85421bde2f5bep+18",
+  "node": [
+    "0x1.0b45b879be744p+17",
+    "0x1.cfb6d57bd1f7cp+14",
+    "0x0.0p+0"
+  ],
+  "eccentricity": [
+    "0x1.3ee553dc1d4a2p-7",
+    "0x1.9650f29464b55p-5",
+    "0x1.2300ba5c313dfp-6"
+  ],
+  "unit_node": [
+    "0x1.f45e36ee5397fp-1",
+    "0x1.b210ef2a5db74p-3",
+    "0x0.0p+0"
+  ],
+  "unit_eccentricity": [
+    "0x1.7405a7d4f9e82p-3",
+    "0x1.da0198c266595p-1",
+    "0x1.537b78b55a668p-2"
+  ],
+  "argument": "0x1.1e811d9e42dbep-1",
+  "host_asin": "0x1.3010b6fce2b76p-1",
+  "vsep": "0x1.3010b6fce2b76p+0",
+  "oscelt": "0x1.3010b6fce2b76p+0",
+  "dpr": "0x1.ca5dc1a63c1f8p+5",
+  "degrees": 68.05335131996789
+}

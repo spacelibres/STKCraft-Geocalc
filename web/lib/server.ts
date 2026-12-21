@@ -60,7 +60,7 @@ export async function mcp(method: string, params: Record<string, unknown> = {}, 
     {jsonrpc:'2.0', method:'notifications/initialized'},
     {jsonrpc:'2.0', id:2, method, params},
   ];
-  const output = await invoke(binary, [], messages.map(x => JSON.stringify(x)).join('\n') + '\n');
+  const output = await invoke(binary, [], messages.map(x => JSON.stringify(x)).join('\n') + '\n', binary === mcpBinary ? {STKCRAFT_WEB_FULL_OUTPUT:'1'} : {});
   const lines = output.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
   const response = lines.find(item => item.id === 2);
   if (!response) throw new Error('The geometry backend returned no response.');
@@ -79,10 +79,10 @@ export async function timeTools(): Promise<ToolSchema[]> {
   return result.tools;
 }
 
-export async function nasaComparison(operation: string, parameters: unknown, local: unknown): Promise<unknown> {
+export async function nasaComparison(operation: string, parameters: unknown, local: unknown, instrument?: number): Promise<unknown> {
   try {
     const script = path.join(root, 'web', 'nasa', 'compare.py');
-    const output = await invoke(process.env.STKCRAFT_WEB_PYTHON || 'python', [script], JSON.stringify({operation, parameters, local}));
+    const output = await invoke(process.env.STKCRAFT_WEB_PYTHON || 'python', [script], JSON.stringify({operation, parameters, local, instrument}));
     return JSON.parse(output);
   } catch (error) { return {status:'unavailable', message:error instanceof Error ? error.message : 'NASA comparison unavailable.'}; }
 }

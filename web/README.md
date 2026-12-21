@@ -103,7 +103,14 @@ native strict gate is separate from these web checks.
 
 ## Live NASA comparisons
 
-Geometry and time calculations report a NASA comparison alongside the local result when a verified request mapping is available. Current live mappings cover state vector, angular separation, angular size, phase angle, orbital elements, coordinate/angular-separation/distance/range-rate/phase-angle finders, UTC to ET (Gregorian dates from 1583 onward), and GPS seconds to ET. Other operations report `unsupported`; they are not represented as having been compared. The server does not submit an invalid local calculation.
+All 13 geometry calculators and 11 event finders have a live WGC mapping
+for the [captured examples](../docs/reference/wgc-live-24/README.md).
+Additional parameters can be unsupported. The two Cassini FOV examples
+require the pinned Cassini kernels under target/kernels/cassini and use
+NASA kernel set 5 plus DE442. A custom server configuration must supply
+its own instrument and kernel context. UTC to ET (Gregorian dates from
+1583 onward) and GPS seconds to ET have partial comparison support.
+A display match applies only to the submitted request and returned fields.
 
 The default reference is NASA NAIF WGC2 with kernel set 1. Set `STKCRAFT_WEB_WGC_ENDPOINTS` to a JSON array of one to three independently verified NASA HTTPS API endpoints, in failover order. Each object has `name`, `url`, and `kernel_sets` (an array of NASA kernel-set IDs). For example, a single endpoint can be configured as `[{"name":"NASA NAIF WGC2","url":"https://wgc2.jpl.nasa.gov:8443/webgeocalc/api","kernel_sets":[1]}]`. NAIF describes WGC as GUI-only and WGC2 as offering the API; do not assume the former provides a backup API. Transport and server errors may trigger failover; input or application errors do not. The returned comparison identifies the actual endpoint, kernel sets, failed attempts and calculation ID.
 

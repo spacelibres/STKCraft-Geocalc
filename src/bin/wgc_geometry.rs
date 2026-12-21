@@ -506,7 +506,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
         }
-        "intercept_vec" => {
+        "intercept_vec" | "intercept_vec_full" => {
             let kernel = load_spk(&spk_path)?;
             let pck_spec = arguments.get(2).map(String::as_str).unwrap_or("-");
             let pck = load_pck(pck_spec)?;
@@ -534,6 +534,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     anti: false,
                     stellar_aberration: false,
                 };
+                if mode == "intercept_vec_full" {
+                    let vectors = stkcraft_geocalc::direction::resolve_ray_directions_with_pck(
+                        &kernel, None, &frames, &pck, &direction, observer, et, abcorr,
+                    )?;
+                    let ray = vectors.first().ok_or("missing intercept direction")?;
+                    let geometry = stkcraft_geocalc::surface::surface_intercept_geometry_in(
+                        &kernel, &pck, &frames, target_frame, target, observer, et, abcorr, *ray,
+                    )?;
+                    let illumination = stkcraft_geocalc::illumination_geometry_in(
+                        &kernel, &pck, &frames, target_frame, target, 10, observer, et, abcorr, geometry.point,
+                    )?;
+                    let lst = local_solar_time_with_frame(&kernel, &pck, target, geometry.epoch, geometry.point, Some((&frames,target_frame)))?;
+                    println!("{target},{observer},{et},{},{:?},{:?},{:?},{:?},{:?},{:?},{:?},{:?},{:?},{:?},{}",
+                        fields[3], geometry.point[0], geometry.point[1], geometry.point[2], geometry.altitude,
+                        norm(geometry.point), illumination.angles.solar.to_degrees(),
+                        illumination.angles.emission.to_degrees(), illumination.angles.phase.to_degrees(),
+                        geometry.epoch, geometry.light_time, lst);
+                    continue;
+                }
                 let result = stkcraft_geocalc::direction::surface_intercept_points_in(
                     &kernel,
                     &pck,
@@ -903,7 +922,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
         }
-        "frame_rep" => {
+        "frame_rep" | "frame_rep_epoch" => {
             let frame_kernel=load_spk(&spk_path)?;
             let fk = arguments.get(2).map(String::as_str).unwrap_or("-");
             let frames=load_frames(fk)?;
@@ -975,7 +994,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 match stkcraft_geocalc::describe_with_units(&rotation.transform.rotation,&rotation.transform.rotation_dot,orientation,angular_velocity,units,velocity_units) {
                     Ok(columns) => {
                         let corrected=correction!=Aberration::None;
-                        let mut header = if corrected {String::from("COLS,DATE,DATE2,LIGHT_TIME")} else {String::from("COLS")};
+                        let mut header = if corrected {String::from("COLS,DATE,DATE2,LIGHT_TIME")} else if mode == "frame_rep_epoch" {String::from("COLS,DATE")} else {String::from("COLS")};
                         for id in &columns.ids {
                             header.push(',');
                             header.push_str(id);
@@ -984,7 +1003,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         for (index,row) in columns.rows.iter().enumerate() {
                             let mut text = if corrected {
                                 if index==0 {format!("ROW,{:?},{:?},{:?}",rotation.frame1_epoch,rotation.frame2_epoch,rotation.light_time)}else{String::from("ROW,,,")}
-                            }else{String::from("ROW")};
+                            }else if mode == "frame_rep_epoch" {format!("ROW,{:?}",rotation.frame1_epoch)}else{String::from("ROW")};
                             for value in row {
                                 text.push_str(&format!(",{value:?}"));
                             }

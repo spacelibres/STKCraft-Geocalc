@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "stkcraft-geocalc"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "serde_json",
  "stkcraft-time",

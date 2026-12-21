@@ -12,6 +12,21 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 class ComparisonTests(unittest.TestCase):
+    def test_cassini_requires_matching_context(self):
+        for op in ('gf_target_in_instrument_fov_search', 'gf_ray_in_fov_search'):
+            examples = json.loads((Path(__file__).parents[1]/'lib/examples.json').read_bytes())
+            e = next(x for x in examples if x['operation']==op)
+            p = dict(e['parameters'], confinement=[e['window']])
+            for instrument, sets in [(None,[1]),(-82361,[1]),(-82360,[2])]:
+                with self.assertRaises(NotImplementedError):
+                    module.payload_for(op,p,sets,instrument)
+            with self.assertRaises(NotImplementedError):
+                module.payload_for(op,dict(p,observer=399),[1],-82360)
+            request = module.payload_for(op,p,[1],-82360)
+            self.assertEqual(request['kernels'][0]['id'],5)
+            self.assertEqual(request['instrument'],'CASSINI_ISS_NAC')
+
+
     def test_state_payload_preserves_request(self):
         payload = module.payload_for('state_vector', {'target': 301, 'observer': 399, 'epoch_et': 0, 'correction': 'LT+S'}, [1])
         self.assertEqual(payload['target'], '301')
