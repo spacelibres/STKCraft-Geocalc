@@ -200,3 +200,47 @@ and four CK type 3 queries. No DSK query differs. The tool recomputes
 the responses without rewriting the evidence. Run the library checks with
 cargo test --locked --release --all-features --test portable_orbits --test spatial_edges
 and cargo test --locked --release --all-features --lib scalar_rounding_controls.
+
+## Scientific verification program
+
+Adopted 2026-12-22. The [project rules](../../AGENTS.md) apply to new
+algorithms and the existing backlog. Keep SCI-001 through SCI-023 as
+historical evidence. The [register](operations.csv) covers the 13 geometry
+and 11 finder entry points. Each row names a mathematical task, a candidate
+NAIF comparator, a work package and its current review status. Comparators
+may cover only a subproblem. Decompose every operation into algorithms,
+including shared kernels, corrections and branch-specific solvers, before
+review. Count a shared proof once and trace every caller to its assumptions.
+
+### Execution order and exit criteria
+
+| ID | Work | Evidence required to exit |
+| --- | --- | --- |
+| SCI-024 | Inventory and evidence policy | Match every family from MCP discovery exactly once. Assign a work package and comparator. Keep unreviewed algorithms open. |
+| SCI-025 | CK attitude and frame transformations | Reproduce the [nine Q2M counterexamples](Q2M.md). Establish public reachability for CK types 1–6. Prove scale and sign invariance on the declared domain. Test zero input, normalization, tick boundaries, freeze epochs and separate PXFORM/SXFORM outputs. |
+| SCI-026 | Orbital elements and shared scalar math | Resolve or delimit all 26 SCI-020 differences by input and field. Prove conic branch conditions, angle reduction and truncation bounds. Test atan2 quadrants, powers, hyperbolic functions and adjacent representable values around eccentricity one. |
+| SCI-027 | States, angular geometry and pointing | Trace kernel interpolation, ET conversion, aberration direction, vector normalization and frame epochs. Prove applicable vector identities and iteration conditions. Compare position and state separately, including zero ranges, antipodes and coverage boundaries. |
+| SCI-028 | Ellipsoid, DSK and lighting | Establish nearest forward intersection, plate ties, normals and angle domains. Test grazing rays, misses, vertices, irregular mission terrain, shape selection and kernel priority. |
+| SCI-029 | Event searches | Prove closed-window operations and root bracketing under explicit continuity and sampling hypotheses. Compare every endpoint and error for scalar and Boolean families, including singleton events, discontinuities, missed short events and empty windows. |
+| SCI-030 | Independent review and AI delivery | Repeat L1–L7 per algorithm. Verify every supported profile and platform. Exercise MCP success, missing evidence and failure cases. Check the Skills report the same scope. Publish the review record and residual gaps. |
+
+Follow this order for the backlog. Apply L1–L7 immediately to new work.
+The implementer owns the evidence record. A separate reviewer checks the
+source mapping, proof assumptions, rerun logs and status before promotion.
+At each review record the date, revision, completed checks, failing cases,
+remaining work and reviewer. Repeat SCI-030 for each package before closing it.
+
+### Decision procedure
+
+Start each level OPEN. Record PASS only with replayable evidence for the
+defined domain. Any FAIL takes precedence over OPEN. A complete operation
+requires all seven passes for every dependency and branch in scope.
+Unrestricted algorithm failures remain visible when a narrower domain
+passes. Review the boundary and enforce any restriction at the public API.
+Never silently shrink the input domain or replace native reference values.
+Only a new reviewed record can supersede a failure.
+
+Run `cargo test --locked --all-features --test science_register` from the
+checkout. This checks discovery coverage and register integrity only.
+Use [the review template](REVIEW.md) for the scientific decision. The
+current register records backlog status. No operation is certified.

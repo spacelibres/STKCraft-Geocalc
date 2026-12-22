@@ -2,6 +2,13 @@
 
 All 24 non-time WebGeocalc families have independent representative references. Complete option-level acceptance remains open. A function with the correct name, a rounded display match or a tolerance-based legacy test does not close a feature.
 
+## Scientific review
+
+All 24 [operation reviews](science/operations.csv) remain open. The
+[Q2M pilot](science/Q2M.md) failed on nine unrestricted scale inputs.
+SCI-020 retains 26 orbital field differences against Windows N0067.
+See [the acceptance plan](science/PLAN.md#scientific-verification-program).
+
 ## Shared limits
 
 - Runtime profile: the pinned native DLL itself reproduces the Windows Server 2022 system-UCRT drift. Version 0.1.8 selects static CRT math and retains all original expectations, with a 14,914-cell primitive guard and full main CI required before publication. Other operating-system, CPU and compiler profiles remain uncertified; see [runtime math evidence](reference/RUNTIME_MATH_INVESTIGATION.md). No tolerance or expectation replacement is accepted.

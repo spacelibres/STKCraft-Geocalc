@@ -71,3 +71,11 @@ A realistic read-only forward test is: "Using the supplied DE442 kernel, compute
 The [recorded forward test](references/forward-test.json) used the actual stdio server, discovered 25 tools, checked 10 state/derived values and three interval values against native IEEE-754 bits, and verified a missing-kernel error. It was executed by the skill author, not by an independent evaluating agent.
 
 Keep skill/server documentation in English. Follow repository release instructions for development changes; using a local calculation tool does not authorize publishing a release.
+
+## Scientific claims
+
+Consult docs/science/operations.csv, docs/science/PLAN.md and the relevant
+review before claiming algorithm acceptance. Report missing evidence as
+OPEN and counterexamples as FAIL within scope. State the tested domain,
+profile, units and limitations. For CK inputs consult docs/science/Q2M.md.
+A successful MCP response or matching NASA display cannot certify a model.

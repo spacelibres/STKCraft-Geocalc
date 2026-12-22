@@ -1,0 +1,4 @@
+'GeoCalc.gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GeoCalc.diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GeoCalc.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GeoCalc.stress' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -49,3 +49,4 @@ docs/reference/wgc-finders/*.json -text -whitespace
 *.ti -whitespace
 web/public/brand/** -text -whitespace
 docs/reference/wgc-live-24/*.jsonl -text -whitespace
+docs/science/q2m-*.txt -text -whitespace

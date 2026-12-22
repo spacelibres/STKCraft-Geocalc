@@ -3,6 +3,17 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.14] - 2026-12-22
+
+### Added
+
+- Require seven levels of scientific evidence for algorithm acceptance.
+  Track every geometry and event-search family against live MCP discovery
+  and reject missing, duplicate or unsupported certification entries.
+- Record the Q2M pilot. Nine adversarial inputs failed mathematical checks
+  despite matching CSPICE. Public CK reachability and the 26 portable
+  orbital field differences remain open. No numerical behavior changed.
+
 ## [0.2.13] - 2026-12-22
 
 ### Fixed

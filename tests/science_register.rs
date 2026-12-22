@@ -1,0 +1,87 @@
+//! Structural checks only. Scientific sign-off requires the external review.
+#![cfg(feature = "mcp")]
+use serde_json::{json, Value};
+use std::collections::BTreeSet;
+use stkcraft_geocalc::mcp::Server;
+
+const REGISTER: &str = include_str!("../docs/science/operations.csv");
+const PLAN: &str = include_str!("../docs/science/PLAN.md");
+
+fn families() -> BTreeSet<String> {
+    let mut server = Server::default();
+    let init = json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{
+        "protocolVersion":"2025-11-25","capabilities":{},
+        "clientInfo":{"name":"science-register","version":"1"}
+    }});
+    server.handle_message(&init.to_string()).unwrap();
+    server.handle_message(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
+    let response = server
+        .handle_message(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
+        .unwrap();
+    let value: Value = serde_json::from_str(&response).unwrap();
+    let mut names = BTreeSet::new();
+    for tool in value["result"]["tools"].as_array().unwrap() {
+        let name = tool["name"].as_str().unwrap();
+        if !matches!(
+            name,
+            "calculate_csv"
+                | "numerical_profiles"
+                | "dsk_ray_probe"
+                | "frame_transform_probe"
+                | "ck_pointing_probe"
+        ) {
+            assert!(names.insert(name.to_owned()), "duplicate tool {name}");
+        }
+    }
+    assert_eq!(names.len(), 24);
+    assert_eq!(names.iter().filter(|n| n.starts_with("gf_")).count(), 11);
+    names
+}
+
+fn validate(data: &str, expected: &BTreeSet<String>) -> Result<(), String> {
+    let mut lines = data.lines();
+    if lines.next() != Some("operation,contract,comparator,package,status") {
+        return Err("invalid register header".into());
+    }
+    let mut missing = expected.clone();
+    for line in lines {
+        let fields: Vec<_> = line.split(',').collect();
+        let [name, contract, reference, package, status] = fields.as_slice() else {
+            return Err(format!("invalid row {line}"));
+        };
+        if !missing.remove(*name) || contract.trim().is_empty()
+            || !reference.split('+').all(|r| r.len()>2 && r.ends_with("_c"))
+            || !matches!(*package,"SCI-025"|"SCI-026"|"SCI-027"|"SCI-028"|"SCI-029")
+            || !PLAN.contains(&format!("| {package} |"))
+            || name.starts_with("gf_") != (*package=="SCI-029")
+            // Promotion needs a reviewed evidence record and a corresponding gate.
+            || !matches!(*status,"OPEN"|"FAIL")
+        {
+            return Err(format!("unrecognized or unsupported review row {line}"));
+        }
+    }
+    if !missing.is_empty() {
+        return Err(format!("missing operations {missing:?}"));
+    }
+    Ok(())
+}
+
+#[test]
+fn register_tracks_discovered_families() {
+    validate(REGISTER, &families()).unwrap();
+}
+
+#[test]
+fn reject_missing_duplicate_unsubstantiated_and_unassigned_rows() {
+    let names = families();
+    let row = REGISTER.lines().nth(1).unwrap();
+    for damaged in [
+        REGISTER.replacen(row, "", 1).replace("\n\n", "\n"),
+        format!("{REGISTER}{row}\n"),
+        REGISTER.replacen(",OPEN", ",PASS", 1),
+        REGISTER.replacen("SCI-027", "SCI-999", 1),
+        REGISTER.replacen("spkezr_c", "", 1),
+    ] {
+        assert!(validate(&damaged, &names).is_err());
+    }
+}

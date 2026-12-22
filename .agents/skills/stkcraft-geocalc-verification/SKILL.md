@@ -50,3 +50,11 @@ through SCI-023 in docs/science/PLAN.md for input coverage and hashes.
 Use docs/NUMERICS.md for the opt-in variables. Never rewrite controls to
 make a failure disappear. Report mismatches by input, field and raw bits.
 Keep reproducibility, native parity and NASA display equality separate.
+
+## Scientific claims
+
+Consult docs/science/operations.csv, docs/science/PLAN.md and the relevant
+review before claiming algorithm acceptance. Report missing evidence as
+OPEN and counterexamples as FAIL within scope. State the tested domain,
+profile, units and limitations. For CK inputs consult docs/science/Q2M.md.
+A successful MCP response or matching NASA display cannot certify a model.

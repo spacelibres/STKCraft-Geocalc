@@ -65,3 +65,11 @@ Record kernel provenance, exact inputs, all output columns, and the comparison m
 ## Repository changes
 
 Keep source comments and documentation in English. Follow the checkout's AGENTS.md and release documentation for version, Cargo.lock, changelog, verification, and commit requirements. Preserve the user's requested scope; installing a skill or making a calculation does not itself authorize a package release or remote publication.
+
+## Scientific claims
+
+Consult docs/science/operations.csv, docs/science/PLAN.md and the relevant
+review before claiming algorithm acceptance. Report missing evidence as
+OPEN and counterexamples as FAIL within scope. State the tested domain,
+profile, units and limitations. For CK inputs consult docs/science/Q2M.md.
+A successful MCP response or matching NASA display cannot certify a model.

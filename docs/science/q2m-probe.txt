@@ -1,0 +1,16 @@
+case 1297 q0=0000000000000001 finite=true R01=0 R02=0 R00=1
+case 1298 q0=0010000000000000 finite=true R01=0 R02=0 R00=1
+case 1299 q0=1e30000000000000 finite=true R01=0 R02=0 R00=1
+case 1300 q0=1e50000000000000 finite=true R01=0 R02=0 R00=1
+case 1301 q0=1e60000000000000 finite=false R01=NaN R02=inf R00=-inf
+case 1302 q0=1f70000000000000 finite=false R01=NaN R02=inf R00=-inf
+case 1303 q0=2000000000000000 finite=true R01=0 R02=1 R00=0
+case 1304 q0=3eb0000000000000 finite=true R01=0 R02=1 R00=0
+case 1305 q0=3ff0000000000000 finite=true R01=0 R02=1 R00=0
+case 1306 q0=4130000000000000 finite=true R01=0 R02=1 R00=0
+case 1307 q0=5fc0000000000000 finite=true R01=0 R02=1 R00=0
+case 1308 q0=5fd0000000000000 finite=true R01=0 R02=1 R00=0
+case 1309 q0=5fe0000000000000 finite=true R01=0 R02=0 R00=1
+case 1310 q0=5ff0000000000000 finite=false R01=NaN R02=NaN R00=NaN
+case 1311 q0=7fe0000000000000 finite=false R01=NaN R02=NaN R00=NaN
+cases=1311 bit_differences=0 nonfinite_cases=4 finite_stress_failures=5

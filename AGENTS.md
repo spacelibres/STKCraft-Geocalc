@@ -21,6 +21,44 @@ Keep modules in the responsibility groups documented in docs/ARCHITECTURE.md. Pr
 
 Add an independent native regression before a numerical repair. Match kernel bytes/load order and preserve all output fields, flags, ordering and errors. Keep position-only and full-state paths distinct.
 
+## Mandatory scientific verification
+
+Apply this policy to every algorithm, including shared primitives, kernel
+interpolation, time interfaces, numerical profiles and AI-facing adapters.
+Follow [the execution plan](docs/science/PLAN.md#scientific-verification-program)
+and [operation register](docs/science/operations.csv). The same evidence
+standard applies to work proposed by a person or an AI agent.
+
+Before implementation, identify affected operations and dependencies, define
+the domain, obtain primary references and freeze independent counterexamples.
+For each new or changed algorithm, submit an English record using the
+[review template](docs/science/REVIEW.md). Update it in the same commit.
+Every algorithm requires all seven checks before scientific acceptance.
+
+1. **L1 Provenance.** Identify the algorithm, source revision, primary
+   publication, equations and applicable project implementations.
+2. **L2 Mathematics.** Require a reproducible Lean 4 + mathlib4 proof of the
+   relevant mathematical contract in the external STKCraft formal project.
+   Record assumptions, theorem names, dependency revisions and axiom audit.
+   Keep Lean outside the Rust library and its build dependencies.
+3. **L3 Implementation.** Trace the proof to Rust operations, branches,
+   data representations and errors. Review the correspondence independently.
+4. **L4 Numerical safety.** Bound rounding and conditioning. Test finite
+   limits, cancellation, signed zero, overflow, underflow and singularities.
+5. **L5 Independent comparison.** Reproduce the specified NAIF and WGC
+   cases with matched inputs. Document independent models and differences.
+6. **L6 Engineering.** Replay pinned data, adverse cases, endpoint and
+   regression tests across supported builds and platforms.
+7. **L7 AI reporting.** Keep MCP, Skills and documentation aligned with
+   evidence, scope, units, limitations and unresolved failures.
+
+Missing evidence is OPEN. A counterexample is FAIL for its affected domain.
+Both block certification. Preserve failing inputs even when CSPICE agrees.
+Never substitute a paper, a real-number identity, matching output bits or
+a display match for another level. Reopen dependent claims when assumptions,
+code, kernels, toolchains or profiles change. Report unresolved scope in
+release notes. A maintenance release carries no new scientific certification.
+
 ## Every commit
 
 - Increment the patch version by one for each verified update; synchronize Cargo.toml, Cargo.lock, CHANGELOG.md, CITATION.cff and release notes.
