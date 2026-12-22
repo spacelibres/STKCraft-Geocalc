@@ -74,6 +74,10 @@ Keep skill/server documentation in English. Follow repository release instructio
 
 ## Scientific claims
 
+Read geocalc://operations and geocalc://science when available. Distinguish
+the checked CK probe from native CK behavior. Never retry a rejected scale
+as an unchecked result to claim success.
+
 Consult docs/science/operations.csv, docs/science/PLAN.md and the relevant
 review before claiming algorithm acceptance. Report missing evidence as
 OPEN and counterexamples as FAIL within scope. State the tested domain,

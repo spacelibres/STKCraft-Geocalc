@@ -244,3 +244,10 @@ Run `cargo test --locked --all-features --test science_register` from the
 checkout. This checks discovery coverage and register integrity only.
 Use [the review template](REVIEW.md) for the scientific decision. The
 current register records backlog status. No operation is certified.
+
+### 2026-12-22 review
+
+[SCI-025 through SCI-030 results](REVIEW-035.md) record the public CK
+reproduction, field ledger, direction and Phobos checks, window enumeration
+and AI evidence resources. Two scoped failures and 22 open entries remain.
+No independent sign-off has occurred.

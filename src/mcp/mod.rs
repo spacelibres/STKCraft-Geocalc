@@ -168,14 +168,29 @@ impl Server {
                 }
             }
             "resources/list" => {
-                json!({"resources":[{"uri":"geocalc://manual","name":"STKCraft Geocalc MCP manual","mimeType":"text/markdown"}]})
+                json!({"resources":[
+                    {"uri":"geocalc://manual","name":"STKCraft Geocalc MCP manual","mimeType":"text/markdown"},
+                    {"uri":"geocalc://science","name":"Scientific evidence and limitations","mimeType":"text/markdown"},
+                    {"uri":"geocalc://operations","name":"Operation review register","mimeType":"text/csv"}
+                ]})
             }
             "resources/templates/list" => json!({"resourceTemplates":[]}),
             "resources/read" => {
-                if params["uri"] != "geocalc://manual" {
-                    return Some(error(id, -32602, "unknown resource"));
-                }
-                json!({"contents":[{"uri":"geocalc://manual","mimeType":"text/markdown","text":include_str!("../../docs/MCP.md")} ]})
+                let (mime, text) = match params["uri"].as_str() {
+                    Some("geocalc://manual") => {
+                        ("text/markdown", include_str!("../../docs/MCP.md"))
+                    }
+                    Some("geocalc://science") => (
+                        "text/markdown",
+                        include_str!("../../docs/science/REVIEW-035.md"),
+                    ),
+                    Some("geocalc://operations") => (
+                        "text/csv",
+                        include_str!("../../docs/science/operations.csv"),
+                    ),
+                    _ => return Some(error(id, -32602, "unknown resource")),
+                };
+                json!({"contents":[{"uri":params["uri"],"mimeType":mime,"text":text}]})
             }
             _ => return Some(error(id, -32601, "method not found")),
         };

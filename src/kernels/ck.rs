@@ -37,6 +37,7 @@ pub struct CkSegment {
 }
 #[derive(Clone)]
 pub struct CkKernel {
+    checked: bool,
     files: Vec<Arc<DafFile>>,
     segments: Vec<CkSegment>,
     frames: Frames,
@@ -78,6 +79,7 @@ impl CkKernel {
     /// Later files and later segments have higher priority, as in CKBSR.
     pub fn open_all(paths: &[impl AsRef<Path>]) -> Result<Self, GeoError> {
         let mut kernel = Self {
+            checked: false,
             files: Vec::new(),
             segments: Vec::new(),
             frames: Frames::new(),
@@ -115,6 +117,12 @@ impl CkKernel {
     }
     pub fn segments(&self) -> &[CkSegment] {
         &self.segments
+    }
+    /// Reject unsafe quaternion scaling and nonfinite pointing output.
+    /// Native mode otherwise follows N0067, including its extreme-scale limits.
+    pub fn with_checked_quaternions(mut self) -> Self {
+        self.checked = true;
+        self
     }
     pub fn ckgp(
         &self,
@@ -241,7 +249,7 @@ impl CkKernel {
         tolerance: f64,
         need_av: bool,
     ) -> Result<Option<CkPointing>, GeoError> {
-        match segment.data_type {
+        let result = match segment.data_type {
             1 => self.type1(segment, ticks, tolerance, need_av),
             2 => self.type2(segment, ticks, tolerance, need_av),
             3 => self.type3(segment, ticks, tolerance, need_av),
@@ -249,7 +257,21 @@ impl CkKernel {
             5 => self.type5(segment, ticks, tolerance, need_av),
             6 => self.type6(segment, ticks, tolerance, need_av),
             other => Err(GeoError::Unsupported(format!("CK data type {other}"))),
+        }?;
+        if self.checked {
+            if let Some(p) = &result {
+                if p.rotation
+                    .iter()
+                    .flatten()
+                    .chain(p.angular_velocity.iter().flatten())
+                    .any(|x| !x.is_finite())
+                    || !p.clock.is_finite()
+                {
+                    return Err(GeoError::BadDaf("nonfinite CK pointing"));
+                }
+            }
         }
+        Ok(result)
     }
     fn type4(
         &self,
@@ -324,6 +346,7 @@ impl CkKernel {
             offset += count;
         }
         let quaternion = [values[0], values[1], values[2], values[3]];
+        check_scale(self.checked, quaternion)?;
         let length = norm4(quaternion);
         let q = if length > 0.0 {
             quaternion.map(|v| v / length)
@@ -431,8 +454,15 @@ impl CkKernel {
         let times = &candidate[skip..limit];
         let packets =
             file.read_doubles(s.begin + first * packet_size, (last - first) * packet_size)?;
-        let (rotation, av) =
-            evaluate_quaternion_packets(subtype, rate, clock, times, packets, need_av)?;
+        let (rotation, av) = evaluate_quaternion_packets(
+            subtype,
+            rate,
+            clock,
+            times,
+            packets,
+            need_av,
+            self.checked,
+        )?;
         Ok(Some(point(s, clock, rotation, av)))
     }
     fn type6(
@@ -574,6 +604,7 @@ impl CkKernel {
             times,
             packets,
             need_av,
+            self.checked,
         )?;
         Ok(Some(point(s, clock, rotation, av)))
     }
@@ -599,6 +630,7 @@ impl CkKernel {
             return Ok(None);
         }
         let record = file.read_doubles(s.begin + (skip + i) * size, size)?;
+        check_scale(self.checked, record[..4].try_into().unwrap())?;
         Ok(Some(point(
             s,
             times[i],
@@ -656,6 +688,7 @@ impl CkKernel {
         };
         let record = file.read_doubles(s.begin + (skip + index) * 8, 8)?;
         let av: [f64; 3] = record[4..7].try_into().unwrap();
+        check_scale(self.checked, record[..4].try_into().unwrap())?;
         let time = (clock - starts[index]) * record[7];
         let angle = time * crate::surface::norm(av);
         let rotation = mat_mul(
@@ -734,6 +767,8 @@ impl CkKernel {
         } else {
             None
         };
+        check_scale(self.checked, l[..4].try_into().unwrap())?;
+        check_scale(self.checked, r[..4].try_into().unwrap())?;
         if lt == rt {
             return Ok(Some(point(s, lt, q2m(l[..4].try_into().unwrap()), av1)));
         }
@@ -741,6 +776,10 @@ impl CkKernel {
         let m1 = q2m(l[..4].try_into().unwrap());
         let m2 = q2m(r[..4].try_into().unwrap());
         let relative = mat_mul(&transpose(&m2), &m1);
+        // CKE03 calls RAXISA -> M2Q. Nonfinite relative rotations fail ISROT.
+        if relative.iter().flatten().any(|v| !v.is_finite()) {
+            return Err(GeoError::BadSearch("SPICE(NOTAROTATION)"));
+        }
         let (angle, axis) = if ck_math_profile() == "portable" {
             crate::orientation::axis_angle_with(&relative, crate::orbit_math::portable_atan2)
         } else {
@@ -790,6 +829,7 @@ fn evaluate_quaternion_packets(
     epochs: &[f64],
     mut packets: Vec<f64>,
     need_av: bool,
+    checked: bool,
 ) -> Result<(Mat3, Option<[f64; 3]>), GeoError> {
     let size = [8, 4, 14, 7][subtype];
     let n = epochs.len();
@@ -837,6 +877,7 @@ fn evaluate_quaternion_packets(
         }
     }
     let raw: [f64; 4] = values[..4].try_into().unwrap();
+    check_scale(checked, raw)?;
     let magnitude = norm4(raw);
     let q = if subtype == 3 {
         if magnitude > 0.0 {
@@ -954,6 +995,15 @@ fn norm4(q: [f64; 4]) -> f64 {
     }
     maximum * sum.sqrt()
 }
+// Conservative guard on the sum used by Q2M. Reject zero, subnormal
+// and overflowing sums before a reciprocal can erase the rotation.
+fn check_scale(checked: bool, q: [f64; 4]) -> Result<(), GeoError> {
+    if checked && !q.iter().map(|x| x * x).sum::<f64>().is_normal() {
+        return Err(GeoError::BadDaf("unsafe CK quaternion squared norm"));
+    }
+    Ok(())
+}
+
 fn q2m(q: [f64; 4]) -> Mat3 {
     let (mut a, mut b, mut c) = (q[0] * q[1], q[0] * q[2], q[0] * q[3]);
     let (mut d, mut e, mut f) = (q[1] * q[2], q[1] * q[3], q[2] * q[3]);

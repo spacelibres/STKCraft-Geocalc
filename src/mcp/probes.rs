@@ -153,7 +153,9 @@ pub(super) fn call(name: &str, args: &Value) -> Result<Value, String> {
             json!({"pxform":px,"sxform":sx})
         }
         CK => {
-            let k = CkKernel::open(string("ck")).map_err(error)?;
+            let k = CkKernel::open(string("ck"))
+                .map_err(error)?
+                .with_checked_quaternions();
             let id = args["instrument"].as_i64().unwrap() as i32;
             let (tick, tol) = (num("ticks"), num("tolerance_ticks"));
             let av = args["angular_velocity"].as_bool().unwrap();

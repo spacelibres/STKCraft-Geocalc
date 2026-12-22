@@ -4,7 +4,7 @@ All 24 non-time WebGeocalc families have independent representative references. 
 
 ## Scientific review
 
-All 24 [operation reviews](science/operations.csv) remain open. The
+The [operation register](science/operations.csv) records two scoped failures and 22 open reviews. See [the current evidence](science/REVIEW-035.md). The
 [Q2M pilot](science/Q2M.md) failed on nine unrestricted scale inputs.
 SCI-020 retains 26 orbital field differences against Windows N0067.
 See [the acceptance plan](science/PLAN.md#scientific-verification-program).

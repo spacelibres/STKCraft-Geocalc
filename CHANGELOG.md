@@ -3,6 +3,24 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.15] - 2026-12-22
+
+### Fixed
+
+- Align CK type 3 interpolation with N0067 when the relative rotation
+  contains nonfinite entries. Return SPICE(NOTAROTATION) before conversion.
+- Reject unsafe quaternion scales in the MCP pointing probe. This also
+  rejects some extreme records that native normalization can recover.
+
+### Added
+
+- Offer CkKernel::with_checked_quaternions for Rust callers. Native mode
+  retains known extreme-scale failures. Exercise all six CK types.
+- Publish scoped evidence via geocalc://science and geocalc://operations.
+  Record 26 unresolved portable orbit differences, 198 Phobos comparisons,
+  direction boundaries and 21,952 closed-window triples. No operation is
+  certified. External proof review and wider coverage remain open.
+
 ## [0.2.14] - 2026-12-22
 
 ### Added

@@ -43,6 +43,14 @@ Implemented methods are initialize, server/discover, ping, tools/list, tools/cal
 
 References: official [stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [legacy lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle), [modern versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) and [discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover). The published [STKCraft Time MCP source](https://github.com/spacelibres/STKCraft-time/blob/main/src/mcp.rs) supplied the project pattern; this adapter has its own validation and dispatch.
 
+## Evidence resources
+
+Use resources/read with geocalc://operations for the family CSV and
+geocalc://science for the current scope, evidence and known failures.
+Unknown resources return -32602. The CK probe enables the conservative
+quaternion checks documented in the review. A rejected record is an
+execution error, distinct from a coverage miss.
+
 ## Read-only Rust probes
 
 Web mode (STKCRAFT_WEB_FULL_OUTPUT=1) hides all four probes and rejects

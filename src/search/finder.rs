@@ -1519,6 +1519,20 @@ mod tests {
     use std::f64::consts::PI;
 
     #[test]
+    fn exact_direction_boundaries() {
+        for axis in 0..3 {
+            for exponent in [-1022, -500, 0, 500, 1023] {
+                let mut x = [0.; 3];
+                x[axis] = 2f64.powi(exponent);
+                let mut y = [0.; 3];
+                y[(axis + 1) % 3] = 1.;
+                for (v, expected) in [(x, 0.), (x.map(|t| -t), PI), (y, PI / 2.), ([0.; 3], 0.)] {
+                    assert_eq!(angle_between(x, v).to_bits(), expected.to_bits());
+                }
+            }
+        }
+    }
+    #[test]
     fn angle_between_axes() {
         assert!((angle_between([1.0, 0.0, 0.0], [1.0, 0.0, 0.0])).abs() < 1e-15);
         assert!((angle_between([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]) - PI / 2.0).abs() < 1e-15);

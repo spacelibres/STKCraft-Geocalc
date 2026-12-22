@@ -2,7 +2,7 @@ operation,contract,comparator,package,status
 state_vector,relative state and light-time iteration,spkezr_c,SCI-027,OPEN
 angular_separation,angle between corrected directions and limb offsets,trgsep_c,SCI-027,OPEN
 angular_size,apparent angular diameter and limb extrema,limbpt_c,SCI-027,OPEN
-frame_transformation,rotation and derivative blocks,pxform_c+sxform_c,SCI-025,OPEN
+frame_transformation,rotation and derivative blocks,pxform_c+sxform_c,SCI-025,FAIL
 illumination_angles,surface normal and illumination vectors,illumf_c,SCI-028,OPEN
 phase_angle,illuminator-target-observer angle,phaseq_c,SCI-027,OPEN
 pointing_direction,vector transformation at specified epochs,pxfrm2_c,SCI-027,OPEN
@@ -10,7 +10,7 @@ sub_solar_point,subsolar near point or intercept,subslr_c,SCI-028,OPEN
 sub_observer_point,subobserver near point or intercept,subpnt_c,SCI-028,OPEN
 surface_intercept_point,nearest forward surface intersection,sincpt_c,SCI-028,OPEN
 tangent_point,ray altitude minimization,tangpt_c,SCI-028,OPEN
-osculating_elements,state to conic elements and anomaly,oscltx_c,SCI-026,OPEN
+osculating_elements,state to conic elements and anomaly,oscltx_c,SCI-026,FAIL
 planetocentric_solar_longitude,seasonal longitude in orbital geometry,lspcn_c,SCI-027,OPEN
 gf_distance_search,range constraint windows,gfdist_c,SCI-029,OPEN
 gf_range_rate_search,range derivative constraint windows,gfrr_c,SCI-029,OPEN

@@ -1,7 +1,7 @@
 # Q2M pilot review, SCI-025
 
 2026-12-22. **FAIL for unrestricted binary64 inputs** to the extracted
-private function. Public CK reachability is OPEN. No mission impact has
+private function. Public CK reachability was OPEN at the pilot stage. [Subsequent testing](REVIEW-035.md) confirmed public reachability on synthetic records. No mission impact has
 been demonstrated. This record preserves the pilot and blocks promotion.
 
 - L1. [Rust q2m](https://github.com/spacelibres/STKCraft-Geocalc/blob/0d3dcd5b0b03ed79c4c2abd444b637d6be3b85cf/src/kernels/ck.rs#L957)

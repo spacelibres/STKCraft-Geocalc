@@ -85,3 +85,27 @@ fn reject_missing_duplicate_unsubstantiated_and_unassigned_rows() {
         assert!(validate(&damaged, &names).is_err());
     }
 }
+
+#[test]
+fn evidence_resources_respect_open_and_failed_scopes() {
+    let mut server = Server::default();
+    let mut read = |uri: &str| {
+        let request = json!({"jsonrpc":"2.0","id":1,"method":"resources/read","params":{
+ "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"test","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}},"uri":uri}});
+        serde_json::from_str::<Value>(&server.handle_message(&request.to_string()).unwrap())
+            .unwrap()
+    };
+    let report = read("geocalc://science");
+    assert_eq!(
+        report["result"]["contents"][0]["text"],
+        include_str!("../docs/science/REVIEW-035.md")
+    );
+    let data = read("geocalc://operations");
+    assert_eq!(data["result"]["contents"][0]["text"], REGISTER);
+    assert_eq!(REGISTER.lines().filter(|l| l.ends_with(",FAIL")).count(), 2);
+    assert_eq!(
+        REGISTER.lines().filter(|l| l.ends_with(",OPEN")).count(),
+        22
+    );
+    assert_eq!(read("geocalc://missing")["error"]["code"], -32602);
+}
