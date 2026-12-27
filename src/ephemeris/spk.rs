@@ -14,6 +14,8 @@
 //! with the same algorithm as CSPICE `spkezr`. These limits are stated
 //! explicitly rather than approximated.
 
+pub mod records;
+
 use std::collections::HashSet;
 use std::ops::{Add, Neg, Sub};
 use std::path::Path;
@@ -948,15 +950,33 @@ impl SpkKernel {
         let daf = &self.dafs[self.segment_sources[index]];
         let uniform = matches!(segment.data_type, 8 | 12);
         let hermite = matches!(segment.data_type, 12 | 13);
-        let control = daf.read_doubles(
-            segment.end_word - if uniform { 3 } else { 1 },
-            if uniform { 4 } else { 2 },
-        )?;
-        let degree = control[if uniform { 2 } else { 0 }].round() as usize;
-        let n = control[if uniform { 3 } else { 1 }].round() as usize;
-        let size = degree + 1;
-        if n < size || size > 33 || n == 0 {
+        let control_words = if uniform { 4 } else { 2 };
+        let words = segment
+            .end_word
+            .checked_sub(segment.start_word)
+            .and_then(|n| n.checked_add(1))
+            .filter(|&n| n >= control_words)
+            .ok_or(GeoError::BadDaf("truncated interpolation directory"))?;
+        let control = daf.read_doubles(segment.end_word - (control_words - 1), control_words)?;
+        let degree = control[control_words - 2];
+        let n = control[control_words - 1];
+        if !et.is_finite()
+            || !(0.0..=32.0).contains(&degree)
+            || degree.fract() != 0.0
+            || !(1.0..=(words / 6) as f64).contains(&n)
+            || n.fract() != 0.0
+            || n <= degree
+        {
             return Err(GeoError::BadDaf("invalid SPK interpolation control data"));
+        }
+        let (degree, n) = (degree as usize, n as usize);
+        let size = degree + 1;
+        let extra = if uniform { 0 } else { n + (n - 1) / 100 };
+        if n.checked_mul(6)
+            .and_then(|m| m.checked_add(extra + control_words))
+            != Some(words)
+        {
+            return Err(GeoError::BadDaf("inconsistent interpolation directory"));
         }
         let (first, start, step) = if uniform {
             let start = control[0];
@@ -965,6 +985,9 @@ impl SpkKernel {
                 return Err(GeoError::BadDaf("invalid SPK interpolation step"));
             }
             let location = (et - start) / step;
+            if !location.is_finite() || location < -1.0 || location > n as f64 {
+                return Err(GeoError::BadDaf("invalid interpolation location"));
+            }
             let center = if size % 2 == 1 {
                 location.round() as i64 + 1
             } else {
@@ -997,53 +1020,38 @@ impl SpkKernel {
             };
             let timebase = dirbase - n;
             let buffer = daf.read_doubles(timebase + begin, end - begin + 1)?;
-            let i = buffer.partition_point(|x| *x < et);
-            let low = if i == 0 { 1 } else { begin + i - 1 };
-            let center = if size % 2 == 1 {
-                if i == 0 || (et - buffer[i - 1]).abs() < (et - buffer[i]).abs() {
-                    low
-                } else {
-                    low + 1
-                }
-            } else {
-                low
-            };
-            (
-                (center as i64 - degree as i64 / 2)
-                    .max(1)
-                    .min((n - degree) as i64) as usize,
-                0.0,
-                0.0,
-            )
+            let first = records::window_in_block(&buffer, begin - 1, n, size, et)?;
+            (first + 1, 0.0, 0.0)
         };
         let records = daf.read_doubles(segment.start_word + (first - 1) * 6, size * 6)?;
-        let epochs = if uniform {
-            Vec::new()
-        } else {
-            daf.read_doubles(segment.start_word + n * 6 + first - 1, size)?
-        };
+        if !uniform {
+            let epochs = daf.read_doubles(segment.start_word + n * 6 + first - 1, size)?;
+            let result = records::sampled_window_in_segment(
+                segment.data_type,
+                &epochs,
+                &records,
+                et,
+                segment.start_et..=segment.end_et,
+            )?;
+            return Ok(State {
+                position: result.values,
+                velocity: result.rates,
+            });
+        }
         let mut output = [0.0; 6];
         if hermite {
             for component in 0..3 {
                 let values: Vec<_> = (0..size)
                     .flat_map(|i| [records[i * 6 + component], records[i * 6 + component + 3]])
                     .collect();
-                let (position, velocity) = if uniform {
-                    hermite_uniform(&values, start, step, et)
-                } else {
-                    hermite_irregular(&epochs, &values, et)?
-                };
+                let (position, velocity) = hermite_uniform(&values, start, step, et);
                 output[component] = position;
                 output[component + 3] = velocity;
             }
         } else {
             for component in 0..6 {
                 let values: Vec<_> = (0..size).map(|i| records[i * 6 + component]).collect();
-                output[component] = if uniform {
-                    lagrange_uniform(values, start, step, et)
-                } else {
-                    lagrange_irregular(&epochs, values, et)?
-                };
+                output[component] = lagrange_uniform(values, start, step, et);
             }
         }
         Ok(State {
@@ -1095,59 +1103,47 @@ impl SpkKernel {
         }
 
         // Directory at the end of the segment: INIT, INTLEN, RSIZE, N.
+        let payload = segment
+            .end_word
+            .checked_sub(segment.start_word)
+            .and_then(|n| n.checked_sub(3))
+            .ok_or(GeoError::BadDaf("truncated Chebyshev directory"))?;
         let directory = daf.read_doubles(segment.end_word - 3, 4)?;
         let init = directory[0];
         let interval = directory[1];
-        let record_size = directory[2] as usize;
-        let count = directory[3] as usize;
-
-        if interval <= 0.0 || record_size < 3 || count == 0 {
+        let record_size = directory[2];
+        let count = directory[3];
+        if !init.is_finite()
+            || !et.is_finite()
+            || !interval.is_finite()
+            || interval <= 0.0
+            || !(5.0..=records::MAX_RECORD_WORDS as f64).contains(&record_size)
+            || record_size.fract() != 0.0
+            || !(1.0..=payload as f64).contains(&count)
+            || count.fract() != 0.0
+        {
             return Err(GeoError::BadDaf("invalid Chebyshev directory"));
         }
-
-        let components = match segment.data_type {
-            2 => 3,
-            3 => 6,
-            other => return Err(GeoError::UnsupportedType(other)),
-        };
-        let per_component = (record_size - 2) / components;
-        if per_component == 0 || (record_size - 2) % components != 0 {
-            return Err(GeoError::BadDaf("record size is inconsistent with type"));
+        let (record_size, count) = (record_size as usize, count as usize);
+        if record_size.checked_mul(count) != Some(payload) {
+            return Err(GeoError::BadDaf("inconsistent Chebyshev directory"));
         }
-
-        let index =
-            (((et - init) / interval).floor() as isize).clamp(0, count as isize - 1) as usize;
-        let record_word = segment.start_word + index * record_size;
-        let record = daf.read_doubles(record_word, record_size)?;
-
-        let midpoint = record[0];
-        let radius = record[1];
-        if !radius.is_finite() || radius <= 0.0 {
-            return Err(GeoError::BadDaf(
-                "Chebyshev radius must be positive and finite",
-            ));
-        }
-        let tau = (et - midpoint) / radius;
-
-        let mut state = State::ZERO;
-        for axis in 0..3 {
-            let offset = 2 + axis * per_component;
-            let coefficients = &record[offset..offset + per_component];
-            if segment.data_type == 2 {
-                let (position, derivative) = chebyshev_with_derivative(coefficients, tau);
-                state.position[axis] = position;
-                state.velocity[axis] = derivative / radius;
-            } else {
-                state.position[axis] = chebyshev(coefficients, tau);
-                let velocity_offset = 2 + (3 + axis) * per_component;
-                state.velocity[axis] = chebyshev(
-                    &record[velocity_offset..velocity_offset + per_component],
-                    tau,
-                );
-            }
-        }
-
-        Ok(state)
+        let selected = records::ChebyshevSelection::new(
+            init,
+            interval,
+            count,
+            et,
+            segment.start_et..=segment.end_et,
+        )?;
+        let record = daf.read_doubles(
+            segment.start_word + selected.index() * record_size,
+            record_size,
+        )?;
+        let result = selected.evaluate(segment.data_type, &record)?;
+        Ok(State {
+            position: result.values,
+            velocity: result.rates,
+        })
     }
 
     /// SPKR20/SPKE20: scaled velocity coefficients with midpoint positions.

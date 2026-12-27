@@ -13,8 +13,8 @@ type: software
 license: MIT
 repository-code: "https://github.com/spacelibres/STKCraft-Geocalc"
 url: "https://www.stkcraft.com"
-version: "0.2.15"
-date-released: "2026-12-22"
+version: "0.2.16"
+date-released: "2026-12-27"
 keywords:
   - rust
   - astronomy
