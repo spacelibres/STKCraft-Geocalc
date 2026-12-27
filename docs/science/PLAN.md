@@ -251,3 +251,8 @@ current register records backlog status. No operation is certified.
 reproduction, field ledger, direction and Phobos checks, window enumeration
 and AI evidence resources. Two scoped failures and 22 open entries remain.
 No independent sign-off has occurred.
+
+### 2026-12-27 record evaluation
+
+[SCI-027 record evaluation](REVIEW-036.md) documents the shared record
+boundary, controls and unresolved proof and numerical obligations.

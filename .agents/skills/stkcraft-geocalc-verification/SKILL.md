@@ -51,6 +51,17 @@ Use docs/NUMERICS.md for the opt-in variables. Never rewrite controls to
 make a failure disappear. Report mismatches by input, field and raw bits.
 Keep reproducibility, native parity and NASA display equality separate.
 
+## Selected SPK records
+
+Only Rust callers with validated source, ET seconds past J2000 and frame
+may use `spk::records` for 2/3 or 9/13. Keep km and km/s for SPK.
+Use `window_start` for the native bracket and tie policy. Record the selected
+indices. Compare `cargo test --locked --test spk_records`
+with the independent kernel references. SCI-027 remains OPEN, including
+floating-point bounds. Never infer kernel priority from detached slices.
+A type 13 singleton away from its epoch requires verified coverage via
+`sampled_window_in_segment`. Never widen the segment to force a result.
+
 ## Scientific claims
 
 Read geocalc://operations and geocalc://science when available. Distinguish
