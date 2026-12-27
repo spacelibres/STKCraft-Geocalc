@@ -66,6 +66,19 @@ Record kernel provenance, exact inputs, all output columns, and the comparison m
 
 Keep source comments and documentation in English. Follow the checkout's AGENTS.md and release documentation for version, Cargo.lock, changelog, verification, and commit requirements. Preserve the user's requested scope; installing a skill or making a calculation does not itself authorize a package release or remote publication.
 
+## Selected SPK records
+
+Only Rust callers with validated source, ET seconds past J2000 and frame
+may use `spk::records` for 2/3 or 9/13. Keep km and km/s for SPK.
+For 2/3 use `ChebyshevSelection` with a verified directory and closed
+segment coverage. Detached records enforce their own closed ET bounds.
+Use `window_start` for the native bracket and tie policy. Record the selected
+indices. Compare `cargo test --locked --test spk_records`
+with the independent kernel references. SCI-027 remains OPEN, including
+floating-point bounds. Never infer kernel priority from detached slices.
+A type 13 singleton away from its epoch requires verified coverage via
+`sampled_window_in_segment`. Never widen the segment to force a result.
+
 ## Scientific claims
 
 Read geocalc://operations and geocalc://science when available. Distinguish

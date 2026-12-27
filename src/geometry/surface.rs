@@ -1162,27 +1162,6 @@ fn subtract(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
-#[cfg(test)]
-mod tests {
-    use super::nearest_point_on_ellipsoid;
-
-    #[test]
-    fn nearest_point_on_axis() {
-        let result =
-            nearest_point_on_ellipsoid([5000.0, 0.0, 0.0], [1000.0, 2000.0, 3000.0]).unwrap();
-        assert!((result.point[0] - 1000.0).abs() < 1e-9);
-        assert!(result.point[1].abs() < 1e-9);
-        assert!(result.point[2].abs() < 1e-9);
-        assert!((result.altitude - 4000.0).abs() < 1e-9);
-    }
-
-    #[test]
-    fn interior_point_has_negative_altitude() {
-        let point = nearest_point_on_ellipsoid([1.0, 1.0, 1.0], [1000.0, 2000.0, 3000.0]).unwrap();
-        assert!(point.altitude < 0.0);
-    }
-}
-
 /// Surface used by a ray-intercept calculation.
 #[derive(Clone, Copy, Debug)]
 pub enum SurfaceModel<'a> {
@@ -1848,4 +1827,25 @@ pub fn illumination_geometry_with_model_in(
         visible,
         illuminated,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::nearest_point_on_ellipsoid;
+
+    #[test]
+    fn nearest_point_on_axis() {
+        let result =
+            nearest_point_on_ellipsoid([5000.0, 0.0, 0.0], [1000.0, 2000.0, 3000.0]).unwrap();
+        assert!((result.point[0] - 1000.0).abs() < 1e-9);
+        assert!(result.point[1].abs() < 1e-9);
+        assert!(result.point[2].abs() < 1e-9);
+        assert!((result.altitude - 4000.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn interior_point_has_negative_altitude() {
+        let point = nearest_point_on_ellipsoid([1.0, 1.0, 1.0], [1000.0, 2000.0, 3000.0]).unwrap();
+        assert!(point.altitude < 0.0);
+    }
 }

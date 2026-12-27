@@ -17,6 +17,19 @@ The source tree is grouped by responsibility. Public root module names remain co
 
 Each group has a mod.rs describing its purpose. Private algorithm helpers stay private through crate-level compatibility aliases; moving files does not change mathematical operation order.
 
+## Selected records
+
+Rust clients holding a verified source may call `spk::records::chebyshev_record`
+or `sampled_window` directly. These use the same numerical functions as
+`SpkKernel` for 2/3 and 9/13. The client owns source identity, frame,
+coverage and unit labels. For a type 2 or 3 SPK, construct `ChebyshevSelection`
+with the verified directory and descriptor, read its zero-based index, then
+call `evaluate` on that record. This preserves ET even when independently
+rounded endpoints differ. Use `spk::records::window_start` on a complete
+epoch table to share the native bracket, ties and edge clamping. For a type 13 single-node tangent,
+use `sampled_window_in_segment` with verified coverage. The detached
+form rejects extrapolation. See [SCI-027](science/REVIEW-036.md).
+
 ## Data flow
 
 1. Explicit kernel files enter the container/constant readers in load order.
