@@ -172,6 +172,7 @@ impl Server {
                     {"uri":"geocalc://manual","name":"STKCraft Geocalc MCP manual","mimeType":"text/markdown"},
                     {"uri":"geocalc://science","name":"Scientific evidence and limitations","mimeType":"text/markdown"},
                     {"uri":"geocalc://direction-angles","name":"Direction angle review and limitations","mimeType":"text/markdown"},
+                    {"uri":"geocalc://ck-layout","name":"CK snapshots, layout checks and limits","mimeType":"text/markdown"},
                     {"uri":"geocalc://operations","name":"Operation review register","mimeType":"text/csv"}
                 ]})
             }
@@ -188,6 +189,10 @@ impl Server {
                     Some("geocalc://direction-angles") => (
                         "text/markdown",
                         include_str!("../../docs/science/REVIEW-037.md"),
+                    ),
+                    Some("geocalc://ck-layout") => (
+                        "text/markdown",
+                        include_str!("../../docs/science/REVIEW-038.md"),
                     ),
                     Some("geocalc://operations") => (
                         "text/csv",

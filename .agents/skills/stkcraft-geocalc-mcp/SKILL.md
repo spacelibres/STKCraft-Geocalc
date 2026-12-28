@@ -28,6 +28,11 @@ The calculate_csv tool is an explicit bridge for the advertised calculator modes
 
 ## Supply a reproducible scientific context
 
+Read `geocalc://ck-layout` before using `ck_pointing_probe`. Inputs use
+encoded ticks. Keep a rejected file separate from a coverage miss. The
+probe accepts a local path, with no upload or digest verification. A
+successful query does not supersede the SCI-025 failure.
+
 Family tools and calculate_csv accept a kernels object. Follow its returned schema for SPK, PCK, FK, CK, LSK, SCLK, and optional instrument IK inputs. Arrays preserve loading order; later data can override earlier data. A path to a similarly named subset kernel does not reproduce the requested full ephemeris.
 
 - States and positions need covering SPKs for both bodies and their center chains.

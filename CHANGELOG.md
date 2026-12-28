@@ -3,6 +3,29 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.18] - 2026-12-29
+
+### Added
+
+- Rust callers can transfer an owned CK image to `CkKernel::from_bytes`
+  or an ordered group to `CkKernel::from_buffers`. Verify the exact bytes
+  before transfer. Later images have priority. These entry points do not
+  reopen paths, compute digests or infer a spacecraft clock.
+- MCP resource `geocalc://ck-layout` and the three skills describe the
+  structural checks, evidence and limitations. No kernel upload tool.
+
+### Fixed
+
+- Reject out-of-range DAF summary links and inconsistent chains before
+  computing offsets. Check CK byte order, descriptor flags, record counts,
+  directory sizes, generic metadata and selected mini-segment bounds.
+  Two malformed controls previously caused integer overflow in debug builds.
+- Valid native CK calls keep their existing profiles. Recheck rejected
+  files against the recorded source. Never replace missing rates with zero.
+  [REVIEW-038](docs/science/REVIEW-038.md) covers integer bounds and
+  differential replay. Existing scientific failures remain open for repair.
+  No new scientific acceptance or production qualification.
+
 ## [0.2.17] - 2026-12-29
 
 ### Added

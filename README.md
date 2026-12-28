@@ -65,14 +65,24 @@ Use the [verification skill](.agents/skills/stkcraft-geocalc-verification/SKILL.
 The crate requires Rust 1.75 or newer and uses `std`. Other Cargo projects can depend directly on the library without Python, CSPICE or the web workspace. The independent Rust oracle checks live in a separate, unpublished package under `tools/reference/checks`.
 
 ```sh
-cargo add stkcraft-geocalc@=0.2.17
-cargo install stkcraft-geocalc --version 0.2.17 --locked --features mcp --bins
+cargo add stkcraft-geocalc@=0.2.18
+cargo install stkcraft-geocalc --version 0.2.18 --locked --features mcp --bins
 ```
 
 ```toml
 [dependencies]
-stkcraft-geocalc = "=0.2.17"
+stkcraft-geocalc = "=0.2.18"
 ```
+
+Use the versioned registry commands above once that package is available.
+For source builds the checkout is the authoritative version.
+
+For [CK pointing](docs/science/REVIEW-038.md), verify each image and
+transfer its original bytes to `ck::CkKernel::from_bytes` or an ordered
+collection to `ck::CkKernel::from_buffers`. Use `with_checked_quaternions`
+for conservative scale checks. The returned clock and the input tolerance
+are encoded ticks. Preserve missing coverage and missing angular velocity.
+No file is reopened during evaluation.
 
 The optional `mcp` feature installs `stkcraft-geocalc-mcp` alongside
 `wgc_geometry` and `wgc_gf`. Agent Skills are included in the Git repository,
@@ -87,7 +97,7 @@ sets the linker mode in `.cargo/config.toml`. Cargo registry installation and
 downstream library projects must supply their own configuration:
 
 ```powershell
-cargo install stkcraft-geocalc --version 0.2.17 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
+cargo install stkcraft-geocalc --version 0.2.18 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
 ```
 
 See [the numerical profile](docs/NUMERICS.md#windows-runtime-profile) for library

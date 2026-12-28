@@ -79,6 +79,18 @@ impl DafFile {
             return Err(GeoError::BadDaf("implausible ND/NI in the file record"));
         };
 
+        // The dimensions alone cannot distinguish a mislabeled CK or a
+        // non-IEEE float format. Preserve legacy headers with no BFF.
+        if kind == DafKind::Ck {
+            let marker = &bytes[88..96];
+            let expected = match endian {
+                Endian::Little => b"LTL-IEEE",
+                Endian::Big => b"BIG-IEEE",
+            };
+            if marker != expected && !marker.iter().all(|b| matches!(b, b' ' | 0)) {
+                return Err(GeoError::BadDaf("inconsistent or unsupported CK format"));
+            }
+        }
         let nd = if endian == Endian::Little {
             nd_le
         } else {
@@ -91,7 +103,8 @@ impl DafFile {
         };
         let fward = read_u32(&bytes, 76, endian) as usize;
         let bward = read_u32(&bytes, 80, endian) as usize;
-        if fward == 0 || bward == 0 {
+        let records = bytes.len() / RECORD_BYTES;
+        if fward < 2 || bward < 2 || fward > records || bward > records {
             return Err(GeoError::BadDaf("missing summary record pointer"));
         }
 
@@ -99,22 +112,29 @@ impl DafFile {
 
         let mut segments = Vec::new();
         let mut record = fward;
-        let mut guard = 0usize;
+        let mut previous = 0;
+        let mut visited = std::collections::HashSet::new();
 
         while record != 0 {
-            guard += 1;
-            if guard > 100_000 {
-                return Err(GeoError::BadDaf("summary record chain is cyclic"));
+            // Bound the record number before deriving a byte offset, including
+            // on 32-bit WASM. Re-reading a summary would also duplicate arrays.
+            if !(2..=records).contains(&record)
+                || visited.len() >= 100_000
+                || !visited.insert(record)
+            {
+                return Err(GeoError::BadDaf("invalid or repeated DAF summary record"));
             }
 
             let base = (record - 1) * RECORD_BYTES;
-            if base + RECORD_BYTES > bytes.len() {
-                return Err(GeoError::BadDaf("summary record is out of range"));
-            }
 
             // The three control words are integer-valued doubles.
             let next = read_f64(&bytes, base, endian);
+            let prev = read_f64(&bytes, base + 8, endian);
             let nsum = read_f64(&bytes, base + 16, endian);
+            if prev != previous as f64 || next > records as f64 || (next == 0.) != (record == bward)
+            {
+                return Err(GeoError::BadDaf("inconsistent DAF summary chain"));
+            }
             if !(next.is_finite() && nsum.is_finite()) {
                 return Err(GeoError::BadDaf("non-finite summary control word"));
             }
@@ -131,7 +151,7 @@ impl DafFile {
             // The name record immediately follows the summary record.
             let name_base = record * RECORD_BYTES;
             let name_size = summary_size * DOUBLE_BYTES;
-            if name_base + nsum * name_size > bytes.len() {
+            if nsum * name_size > bytes.len() - name_base {
                 return Err(GeoError::BadDaf("name record is out of range"));
             }
 
@@ -156,6 +176,7 @@ impl DafFile {
                 segments.push(DafSegment { name, dc, ic });
             }
 
+            previous = record;
             record = next as usize;
         }
 
@@ -187,6 +208,10 @@ impl DafFile {
     /// Parsed array summaries.
     pub fn segments(&self) -> &[DafSegment] {
         &self.segments
+    }
+
+    pub(crate) fn word_count(&self) -> usize {
+        self.bytes.len() / DOUBLE_BYTES
     }
 
     /// Reads `count` doubles starting at the given 1-based word address.
