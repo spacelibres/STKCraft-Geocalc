@@ -968,32 +968,7 @@ pub fn planetodetic_to_rectangular(
     Ok(add(base, scale(normal, altitude)))
 }
 
-/// CSPICE `VSEP`.
-fn angle_between(first: [f64; 3], second: [f64; 3]) -> f64 {
-    let first_length = norm(first);
-    let second_length = norm(second);
-    if first_length == 0.0 || second_length == 0.0 {
-        return 0.0;
-    }
-    let u1 = [
-        first[0] / first_length,
-        first[1] / first_length,
-        first[2] / first_length,
-    ];
-    let u2 = [
-        second[0] / second_length,
-        second[1] / second_length,
-        second[2] / second_length,
-    ];
-    let cosine = u1[0] * u2[0] + u1[1] * u2[1] + u1[2] * u2[2];
-    if cosine > 0.0 {
-        2.0 * (norm(subtract(u1, u2)) * 0.5).asin()
-    } else if cosine < 0.0 {
-        std::f64::consts::PI - 2.0 * (norm(add(u1, u2)) * 0.5).asin()
-    } else {
-        std::f64::consts::PI * 0.5
-    }
-}
+use crate::separation::separation as angle_between;
 
 fn scale(a: [f64; 3], factor: f64) -> [f64; 3] {
     [a[0] * factor, a[1] * factor, a[2] * factor]

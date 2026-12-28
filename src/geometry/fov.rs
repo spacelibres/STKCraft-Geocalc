@@ -1033,53 +1033,13 @@ fn rotate(matrix: &Mat3, vector: [f64; 3]) -> [f64; 3] {
     ]
 }
 
-/// CSPICE `VSEP`: stable angle between two vectors.
-pub fn separation(first: [f64; 3], second: [f64; 3]) -> f64 {
-    let first_length = norm(first);
-    let second_length = norm(second);
-    if first_length == 0.0 || second_length == 0.0 {
-        return 0.0;
-    }
-    let u1 = [
-        first[0] / first_length,
-        first[1] / first_length,
-        first[2] / first_length,
-    ];
-    let u2 = [
-        second[0] / second_length,
-        second[1] / second_length,
-        second[2] / second_length,
-    ];
-    let cosine = dot(u1, u2);
-    if cosine > 0.0 {
-        2.0 * (norm(subtract(u1, u2)) * 0.5).asin()
-    } else if cosine < 0.0 {
-        std::f64::consts::PI - 2.0 * (norm(add(u1, u2)) * 0.5).asin()
-    } else {
-        std::f64::consts::FRAC_PI_2
-    }
-}
+pub use crate::separation::separation;
 
 fn unit(a: [f64; 3]) -> [f64; 3] {
-    let length = norm(a);
-    if length == 0.0 {
-        [0.0; 3]
-    } else {
-        [a[0] / length, a[1] / length, a[2] / length]
-    }
+    crate::separation::unit_direction(a).unwrap_or([0.0; 3])
 }
 
-fn norm(a: [f64; 3]) -> f64 {
-    let m = a[0].abs().max(a[1].abs()).max(a[2].abs());
-    if m == 0.0 {
-        0.0
-    } else {
-        let x = a[0] / m;
-        let y = a[1] / m;
-        let z = a[2] / m;
-        m * (x * x + y * y + z * z).sqrt()
-    }
-}
+use crate::surface::norm;
 
 fn perpendicular(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     let ma = a[0].abs().max(a[1].abs()).max(a[2].abs());

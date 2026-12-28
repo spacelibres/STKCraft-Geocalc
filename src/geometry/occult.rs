@@ -477,30 +477,10 @@ pub(crate) fn inverse3(matrix: &Mat3) -> Result<Mat3, GeoError> {
     Ok(inverse)
 }
 
-fn separation(first: [f64; 3], second: [f64; 3]) -> f64 {
-    let first_length = norm(first);
-    let second_length = norm(second);
-    if first_length == 0.0 || second_length == 0.0 {
-        return 0.0;
-    }
-    let u1 = first.map(|x| x / first_length);
-    let u2 = second.map(|x| x / second_length);
-    let cosine = dot(u1, u2);
-    if cosine > 0.0 {
-        2.0 * (norm(subtract(u1, u2)) * 0.5).asin()
-    } else if cosine < 0.0 {
-        std::f64::consts::PI - 2.0 * (norm(add(u1, u2)) * 0.5).asin()
-    } else {
-        std::f64::consts::FRAC_PI_2
-    }
-}
+use crate::separation::separation;
 
 fn norm(a: [f64; 3]) -> f64 {
     crate::surface::norm(a)
-}
-
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 fn subtract(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
@@ -666,8 +646,4 @@ mod exact_point_occultation_regressions {
         )
         .is_err());
     }
-}
-
-fn add(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }

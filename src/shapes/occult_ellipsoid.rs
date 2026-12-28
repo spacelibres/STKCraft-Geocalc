@@ -411,21 +411,7 @@ fn safe_asin(value: f64) -> Result<f64, GeoError> {
     }
     Ok(value.clamp(-1.0, 1.0).asin())
 }
-pub(crate) fn angle(a: [f64; 3], b: [f64; 3]) -> f64 {
-    if norm(a) == 0.0 || norm(b) == 0.0 {
-        return 0.0;
-    }
-    let a = unit(a);
-    let b = unit(b);
-    let d = dot(a, b);
-    if d > 0.0 {
-        2.0 * (norm(sub(a, b)) * 0.5).asin()
-    } else if d < 0.0 {
-        PI - 2.0 * (norm(add(a, b)) * 0.5).asin()
-    } else {
-        FRAC_PI_2
-    }
-}
+pub(crate) use crate::separation::separation as angle;
 fn rotate(m: &Mat3, v: [f64; 3]) -> [f64; 3] {
     [dot(m[0], v), dot(m[1], v), dot(m[2], v)]
 }

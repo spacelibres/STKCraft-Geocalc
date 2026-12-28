@@ -1961,23 +1961,7 @@ fn apply_state(r: FrameRotation, v: [f64; 6]) -> [f64; 6] {
         sum
     })
 }
-fn vector_separation(a: [f64; 3], b: [f64; 3]) -> f64 {
-    let na = crate::surface::norm(a);
-    let nb = crate::surface::norm(b);
-    if na == 0.0 || nb == 0.0 {
-        return 0.0;
-    }
-    let a = a.map(|x| x / na);
-    let b = b.map(|x| x / nb);
-    let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    if dot > 0.0 {
-        2.0 * (crate::surface::norm(std::array::from_fn(|i| a[i] - b[i])) * 0.5).asin()
-    } else if dot < 0.0 {
-        PI - 2.0 * (crate::surface::norm(std::array::from_fn(|i| a[i] + b[i])) * 0.5).asin()
-    } else {
-        PI * 0.5
-    }
-}
+use crate::separation::separation as vector_separation;
 
 // N0067 ZZMSXF: the derivative block is a six-term, left-associated sum.
 fn state_product(a: FrameRotation, b: FrameRotation) -> FrameRotation {

@@ -51,6 +51,16 @@ Use docs/NUMERICS.md for the opt-in variables. Never rewrite controls to
 make a failure disappear. Report mismatches by input, field and raw bits.
 Keep reproducibility, native parity and NASA display equality separate.
 
+## Direction angle checks
+
+Run `cargo test --locked --test direction_angles` and
+`cargo test --locked --lib exact_cspice_vsep_edge_cases`.
+Keep the synthetic extreme magnitudes separate from the existing
+captured controls. Read geocalc://direction-angles for the review.
+Compare in radians. Validate frame and epoch before
+inferring alignment. REVIEW-037 retains the pre-fix failures. A passing
+angle test does not certify a complete visibility search.
+
 ## Selected SPK records
 
 Only Rust callers with validated source, ET seconds past J2000 and frame

@@ -426,6 +426,8 @@ mod input_state_precision {
                 }
             }
         }
+        // An isolated test run need not have run the bootstrap or other writers.
+        std::fs::create_dir_all("target/reference").unwrap();
         std::fs::write("target/reference/orbit_input_mismatches.csv", output).unwrap();
         assert_eq!(
             different, 0,

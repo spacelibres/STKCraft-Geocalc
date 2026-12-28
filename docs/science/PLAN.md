@@ -256,3 +256,10 @@ No independent sign-off has occurred.
 
 [SCI-027 record evaluation](REVIEW-036.md) documents the shared record
 boundary, controls and unresolved proof and numerical obligations.
+
+### 2026-12-29 direction angles
+
+[The direction review](REVIEW-037.md) tracks the common three-dimensional
+half-chord calculation and finite range regressions under SCI-025,
+SCI-027, SCI-028 and SCI-029. Keep unresolved cases and all operation
+decisions in force.

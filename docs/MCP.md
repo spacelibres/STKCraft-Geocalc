@@ -47,6 +47,8 @@ References: official [stdio transport](https://modelcontextprotocol.io/specifica
 
 Use resources/read with geocalc://operations for the family CSV and
 geocalc://science for the current scope, evidence and known failures.
+Read geocalc://direction-angles for unit vectors, angle conventions,
+the limited real-number proof and unresolved numerical obligations.
 Unknown resources return -32602. The CK probe enables the conservative
 quaternion checks documented in the review. A rejected record is an
 execution error, distinct from a coverage miss.

@@ -127,22 +127,71 @@ fn angular_radius(
     }
     Ok((radius / distance).asin())
 }
-// Source operation order of SPICELIB VSEP, including the zero-vector case.
-fn separation(first: [f64; 3], second: [f64; 3]) -> f64 {
-    use crate::surface::{norm, unit};
-    if norm(first) == 0.0 || norm(second) == 0.0 {
+
+/// Normalize a finite, nonzero Cartesian direction of any magnitude.
+///
+/// The output is dimensionless. No frames, epochs or units are converted.
+/// A physical distance is not inferred from the scaled vector.
+pub fn unit_direction(vector: [f64; 3]) -> Option<[f64; 3]> {
+    if !vector.into_iter().all(f64::is_finite) {
+        return None;
+    }
+    let [x, y, z] = vector.map(f64::abs);
+    let scale = x.max(y).max(z);
+    if scale == 0.0 {
+        return None;
+    }
+    // Preserve the ordinary operation order used by the native controls.
+    // A rounded subnormal length can no longer determine a direction, and
+    // a finite vector need not have a representable length.
+    let length = crate::surface::norm(vector);
+    if scale.is_normal() && length.is_finite() {
+        return Some(vector.map(|x| x / length));
+    }
+    let scaled = vector.map(|x| x / scale);
+    let length = crate::surface::norm(scaled);
+    Some(scaled.map(|x| x / length))
+}
+
+/// Unsigned angle in radians in [0, pi] for simultaneous directions in
+/// one orthonormal frame. Each may have its own positive scale.
+/// Returns None for a zero or nonfinite vector, unlike [`separation`].
+pub fn checked_separation(first: [f64; 3], second: [f64; 3]) -> Option<f64> {
+    let a = unit_direction(first)?;
+    let b = unit_direction(second)?;
+    let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    // Use the shorter chord (NAIF VSEP, Particulars). This avoids
+    // subtracting an angle obtained from a cosine rounded to +/-1.
+    if dot == 0.0 {
+        return Some(std::f64::consts::FRAC_PI_2);
+    }
+    let chord = crate::surface::norm(if dot > 0.0 {
+        std::array::from_fn(|i| a[i] - b[i])
+    } else {
+        std::array::from_fn(|i| a[i] + b[i])
+    });
+    // Below this point halving may round off the final bit. The O(c^3)
+    // difference between 2 asin(c/2) and c is below half a subnormal ULP.
+    let acute = if chord < 2.0 * f64::MIN_POSITIVE {
+        chord
+    } else {
+        2.0 * (chord * 0.5).asin()
+    };
+    Some(if dot > 0.0 {
+        acute
+    } else {
+        std::f64::consts::PI - acute
+    })
+}
+
+/// VSEP-compatible zero-vector convention. For a nonfinite input without
+/// a zero operand the angle is NaN. Use [`checked_separation`] when a
+/// missing direction must be distinguished from perfect alignment.
+pub fn separation(first: [f64; 3], second: [f64; 3]) -> f64 {
+    if first == [0.0; 3] || second == [0.0; 3] {
         return 0.0;
     }
-    let a = unit(first);
-    let b = unit(second);
-    let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    if dot > 0.0 {
-        2.0 * (norm([a[0] - b[0], a[1] - b[1], a[2] - b[2]]) * 0.5).asin()
-    } else if dot < 0.0 {
-        std::f64::consts::PI - 2.0 * (norm([a[0] + b[0], a[1] + b[1], a[2] + b[2]]) * 0.5).asin()
-    } else {
-        std::f64::consts::FRAC_PI_2
-    }
+    checked_separation(first, second).unwrap_or(f64::NAN)
 }
 
 #[cfg(test)]

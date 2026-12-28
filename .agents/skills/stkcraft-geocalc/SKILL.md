@@ -66,6 +66,16 @@ Record kernel provenance, exact inputs, all output columns, and the comparison m
 
 Keep source comments and documentation in English. Follow the checkout's AGENTS.md and release documentation for version, Cargo.lock, changelog, verification, and commit requirements. Preserve the user's requested scope; installing a skill or making a calculation does not itself authorize a package release or remote publication.
 
+## Unsigned directions
+
+Use `separation::checked_separation` from Rust for two finite nonzero
+vectors in a common orthonormal frame at the same epoch. Retain the
+source frame, epoch and input units. The result is in radians. Stop on
+`None`. Never turn a missing vector into a measured alignment. The
+legacy `fov::separation` maps a zero vector to zero. No standalone MCP
+tool is implied. Read geocalc://direction-angles for REVIEW-037 and
+retain the OPEN decision under SCI-027 when reporting evidence.
+
 ## Selected SPK records
 
 Only Rust callers with validated source, ET seconds past J2000 and frame
