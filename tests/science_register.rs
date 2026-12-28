@@ -100,6 +100,21 @@ fn evidence_resources_respect_open_and_failed_scopes() {
         report["result"]["contents"][0]["text"],
         include_str!("../docs/science/REVIEW-035.md")
     );
+    let uri = "geocalc://direction-angles";
+    let direction = read(uri);
+    let text = direction["result"]["contents"][0]["text"].as_str().unwrap();
+    for term in [
+        "SCI-027",
+        "OPEN",
+        "binary64",
+        "checked_separation",
+        "radians",
+        "cone_half_chord",
+    ] {
+        assert!(text.contains(term), "missing {term}");
+    }
+    let list = json!({"jsonrpc":"2.0","id":2,"method":"resources/list","params":{
+        "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"test","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}});
     let data = read("geocalc://operations");
     assert_eq!(data["result"]["contents"][0]["text"], REGISTER);
     assert_eq!(REGISTER.lines().filter(|l| l.ends_with(",FAIL")).count(), 2);
@@ -108,4 +123,13 @@ fn evidence_resources_respect_open_and_failed_scopes() {
         22
     );
     assert_eq!(read("geocalc://missing")["error"]["code"], -32602);
+    let resources: Value =
+        serde_json::from_str(&server.handle_message(&list.to_string()).unwrap()).unwrap();
+    let rows = resources["result"]["resources"].as_array().unwrap();
+    assert_eq!(
+        rows.iter()
+            .filter(|r| r["uri"] == uri && r["mimeType"] == "text/markdown")
+            .count(),
+        1
+    );
 }

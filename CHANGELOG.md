@@ -3,6 +3,30 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.17] - 2026-12-29
+
+### Added
+
+- Rust callers can use `separation::unit_direction` and
+  `separation::checked_separation` for finite nonzero directions in a
+  common Cartesian frame. A missing direction returns `None`. Angles
+  are in radians. No epoch, aberration or frame conversion is inferred.
+
+### Fixed
+
+- Preserve the direction of very small vectors and vectors whose norm
+  overflows. Preserve odd subnormal chord lengths near alignment.
+  Field of view, pointing separation, surface lighting, angular searches,
+  frame checks and occultations share the same angle calculation.
+  `fov::separation` retains the zero-vector convention. Nonfinite inputs
+  without a zero operand now return NaN. Use the checked interface for
+  mission decisions. Recompute affected angle and visibility products.
+- Allow the orbit input regression to create its diagnostic directory on a
+  clean checkout. All captured reference values are unchanged.
+- The orbital portable profile and DSK facet algorithm keep their distinct
+  conventions. No new MCP operation, production qualification or scientific
+  certification. See [the review](docs/science/REVIEW-037.md).
+
 ## [0.2.16] - 2026-12-27
 
 ### Added

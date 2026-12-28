@@ -17,6 +17,18 @@ The source tree is grouped by responsibility. Public root module names remain co
 
 Each group has a mod.rs describing its purpose. Private algorithm helpers stay private through crate-level compatibility aliases; moving files does not change mathematical operation order.
 
+## Direction angles
+
+`geometry/separation.rs` owns unit directions and the three-dimensional
+unsigned half-chord angle. `fov::separation` re-exports the zero-compatible
+entry point. Surface lighting, two-direction separation, frame checks,
+the finder, and point and ellipsoid occultation share this operation.
+The finite, nonzero Rust boundary is `separation::checked_separation`.
+It accepts unequal positive scales in one orthonormal frame and returns
+radians. Callers own epochs, corrections, target radii and cone limits.
+The orbital profile selects its own inverse sine. DSK volume keeps
+its own perpendicular-point convention. See [REVIEW-037](science/REVIEW-037.md).
+
 ## Selected records
 
 Rust clients holding a verified source may call `spk::records::chebyshev_record`
