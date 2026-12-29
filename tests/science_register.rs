@@ -100,6 +100,20 @@ fn evidence_resources_respect_open_and_failed_scopes() {
         report["result"]["contents"][0]["text"],
         include_str!("../docs/science/REVIEW-035.md")
     );
+    let ck_uri = "geocalc://ck-layout";
+    let layout = read(ck_uri);
+    let layout = layout["result"]["contents"][0]["text"].as_str().unwrap();
+    assert_eq!(layout, include_str!("../docs/science/REVIEW-038.md"));
+    for term in [
+        "SCI-025",
+        "FAIL",
+        "ck2_count",
+        "from_buffers",
+        "ticks",
+        "Rust correspondence",
+    ] {
+        assert!(layout.contains(term), "missing {term}");
+    }
     let uri = "geocalc://direction-angles";
     let direction = read(uri);
     let text = direction["result"]["contents"][0]["text"].as_str().unwrap();
@@ -126,6 +140,12 @@ fn evidence_resources_respect_open_and_failed_scopes() {
     let resources: Value =
         serde_json::from_str(&server.handle_message(&list.to_string()).unwrap()).unwrap();
     let rows = resources["result"]["resources"].as_array().unwrap();
+    assert_eq!(
+        rows.iter()
+            .filter(|r| r["uri"] == ck_uri && r["mimeType"] == "text/markdown")
+            .count(),
+        1
+    );
     assert_eq!(
         rows.iter()
             .filter(|r| r["uri"] == uri && r["mimeType"] == "text/markdown")

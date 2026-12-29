@@ -21,6 +21,11 @@ follow the sibling stkcraft-geocalc-verification skill.
 
 ## Establish the kernel and time context
 
+For CK snapshots, verify each original image independently. Pass the same
+bytes to `CkKernel::from_bytes` or the ordered list to `CkKernel::from_buffers`.
+Preserve priority, ticks, rates and the selected reference frame. Read
+`geocalc://ck-layout` for proof scope. SCI-025 remains FAIL.
+
 Use the caller's kernel files and loading order. Later SPK files/segments and text-kernel assignments can override earlier data; a similarly named subset is not a substitute for the selected ephemeris. Identify exact bytes with the provenance manifests when reproducing a reference.
 
 - Load SPKs with SpkKernel::open_all; load PCKs with Pck::open_all; furnish FKs through Frames.

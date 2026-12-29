@@ -11,6 +11,7 @@ use std::{
     path::Path,
     sync::{Arc, Mutex},
 };
+mod layout;
 #[derive(Clone, Debug)]
 pub struct CkPointing {
     /// Rotation from the reference frame into the instrument frame.
@@ -73,11 +74,29 @@ impl std::fmt::Debug for CkKernel {
     }
 }
 impl CkKernel {
+    /// Consume one CK image without looking up a path. Verify the original
+    /// bytes against trusted metadata before handing ownership to this reader.
+    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, GeoError> {
+        Self::from_files(std::iter::once(DafFile::from_bytes(bytes)))
+    }
+
+    /// Consume an ordered set of CK snapshots atomically. Later images have
+    /// the same priority as later paths passed to [Self::open_all].
+    pub fn from_buffers(images: Vec<Vec<u8>>) -> Result<Self, GeoError> {
+        Self::from_files(images.into_iter().map(DafFile::from_bytes))
+    }
+
     pub fn open(path: impl AsRef<Path>) -> Result<Self, GeoError> {
         Self::open_all(&[path])
     }
     /// Later files and later segments have higher priority, as in CKBSR.
     pub fn open_all(paths: &[impl AsRef<Path>]) -> Result<Self, GeoError> {
+        Self::from_files(paths.iter().map(DafFile::open))
+    }
+
+    fn from_files(
+        files: impl Iterator<Item = Result<DafFile, GeoError>>,
+    ) -> Result<Self, GeoError> {
         let mut kernel = Self {
             checked: false,
             files: Vec::new(),
@@ -86,28 +105,45 @@ impl CkKernel {
             reuse: Arc::new(Mutex::new(HashMap::new())),
             reuse6: Arc::new(Mutex::new(None)),
         };
-        for path in paths {
-            let file = DafFile::open(path)?;
+        for image in files {
+            let file = image?;
             if file.kind() != DafKind::Ck || file.nd() != 2 || file.ni() != 6 {
                 return Err(GeoError::BadDaf(
                     "CK requires DAF/CK summaries with ND=2 NI=6",
                 ));
             }
             for segment in file.segments() {
-                let ic = &segment.ic;
-                if ic[4] <= 0 || ic[5] < ic[4] {
+                let &[instrument, reference_frame, data_type, flag, first, last] =
+                    segment.ic.as_slice()
+                else {
+                    return Err(GeoError::BadDaf("invalid CK descriptor"));
+                };
+                let &[start_ticks, end_ticks] = segment.dc.as_slice() else {
+                    return Err(GeoError::BadDaf("missing CK coverage"));
+                };
+                if !start_ticks.is_finite()
+                    || !end_ticks.is_finite()
+                    || start_ticks > end_ticks
+                    || data_type <= 0
+                    || !matches!(flag, 0 | 1)
+                {
+                    return Err(GeoError::BadDaf(
+                        "invalid CK coverage, type or angular velocity flag",
+                    ));
+                }
+                if first <= 0 || last < first || last as usize > file.word_count() {
                     return Err(GeoError::BadDaf("invalid CK segment addresses"));
                 }
                 kernel.segments.push(CkSegment {
-                    instrument: ic[0],
-                    reference_frame: ic[1],
-                    data_type: ic[2],
-                    has_angular_velocity: ic[3] == 1,
-                    start_ticks: segment.dc[0],
-                    end_ticks: segment.dc[1],
+                    instrument,
+                    reference_frame,
+                    data_type,
+                    has_angular_velocity: flag == 1,
+                    start_ticks,
+                    end_ticks,
                     name: segment.name.clone(),
-                    begin: ic[4] as usize,
-                    end: ic[5] as usize,
+                    begin: first as usize,
+                    end: last as usize,
                     source: kernel.files.len(),
                 });
             }
@@ -328,9 +364,18 @@ impl CkKernel {
             }
             clock = record[0] - record[1];
         }
+        // Seven seven-bit fields. Reject high bits and fractional counts
+        // before a saturating conversion can discard part of the control.
+        if !(0.0..(1_u64 << 49) as f64).contains(&record[2]) || record[2].fract() != 0. {
+            return Err(GeoError::BadDaf("invalid CK4 coefficient encoding"));
+        }
         let packed = record[2] as u64;
         let counts: [usize; 7] = std::array::from_fn(|i| ((packed >> (7 * i)) & 127) as usize);
-        if record[1] <= 0.0
+        // CK Required Reading, Type 4, permits at most degree 18.
+        if !record[0].is_finite()
+            || !record[1].is_finite()
+            || record[1] <= 0.0
+            || counts.iter().any(|&c| c > 19)
             || record.len() != 3 + counts.iter().sum::<usize>()
             || counts[..4].contains(&0)
             || (need_av && counts[4..].contains(&0))
@@ -372,21 +417,15 @@ impl CkKernel {
         need_av: bool,
     ) -> Result<Option<CkPointing>, GeoError> {
         let file = &self.files[s.source];
-        let control = file.read_doubles(s.end - 4, 5)?;
+        let control = s.controls(file, 5)?;
         let rate = control[0];
-        let subtype = control[1].round() as usize;
-        let window = control[2].round() as usize;
-        let intervals = control[3].round() as usize;
-        let n = control[4].round() as usize;
-        let packet_size = match subtype {
-            0 => 8,
-            1 => 4,
-            2 => 14,
-            3 => 7,
-            _ => return Err(GeoError::BadDaf("invalid CK5 subtype")),
-        };
-        if n == 0
-            || intervals == 0
+        let subtype = layout::integer(control[1])?;
+        let window = layout::integer(control[2])?;
+        let intervals = layout::integer(control[3])?;
+        let n = layout::integer(control[4])?;
+        let packet_size = layout::packet_size(subtype)?;
+        layout::check(s.span(), packet_size, n, Some(intervals), 5)?;
+        if !rate.is_finite()
             || rate <= 0.0
             || window < 2
             || window % 2 != 0
@@ -413,7 +452,9 @@ impl CkKernel {
         let mut low = i.max(1);
         let mut high = if i == 0 { n.min(2) } else { low + 1 };
         let mut left_epoch = epochs[low - 1];
-        let right_epoch = epochs[high - 1];
+        let right_epoch = *epochs
+            .get(high - 1)
+            .ok_or(GeoError::BadDaf("invalid CK5 time bracket"))?;
         let mut interval = starts.partition_point(|v| *v <= clock).saturating_sub(1);
         let mut start = starts[interval];
         let mut next = starts.get(interval + 1).copied().unwrap_or(f64::MAX);
@@ -432,7 +473,9 @@ impl CkKernel {
                 low = high;
                 left_epoch = right_epoch;
                 interval += 1;
-                start = starts[interval];
+                start = *starts
+                    .get(interval)
+                    .ok_or(GeoError::BadDaf("missing CK5 interval"))?;
                 next = starts.get(interval + 1).copied().unwrap_or(f64::MAX);
             }
         }
@@ -502,15 +545,17 @@ impl CkKernel {
         let selected = if let Some(previous) = reusable {
             previous
         } else {
-            let control = file.read_doubles(s.end - 1, 2)?;
-            let last = control[0].round() == 1.0;
-            let n = control[1].round() as usize;
-            if n == 0 {
-                return Err(GeoError::BadDaf("empty CK6 interval directory"));
+            let control = s.controls(file, 2)?;
+            // CK Required Reading describes 0 for earlier. The archived
+            // native CK6 files also encode earlier as -1.
+            if ![-1., 0., 1.].contains(&control[0]) {
+                return Err(GeoError::BadDaf("invalid CK6 selection flag"));
             }
+            let last = control[0] == 1.;
+            let n = layout::integer(control[1])?;
+            let directory = s.mini_directory(n)?;
             let pointer_base = s.end - 2 - (n + 1);
-            let directory_base = pointer_base - n / 100;
-            let bounds = file.read_doubles(directory_base - n, n + 1)?;
+            let bounds = file.read_doubles(directory, n + 1)?;
             let pointers = file.read_doubles(pointer_base + 1, n + 1)?;
             let mini = if last {
                 bounds.partition_point(|v| *v <= clock)
@@ -521,18 +566,26 @@ impl CkKernel {
             .min(n)
                 - 1;
             let read_mini = |i: usize, round_rate: bool| -> Result<(Reuse6, f64), GeoError> {
-                let begin = s.begin + pointers[i].round() as usize - 1;
-                let end = s.begin + pointers[i + 1].round() as usize - 2;
+                let (begin, end) =
+                    layout::mini_range(s.begin, directory, pointers[i], pointers[i + 1])?;
                 let controls = file.read_doubles(end - 3, 4)?;
                 let rate = if round_rate {
                     controls[0].round()
                 } else {
                     controls[0]
                 };
-                let subtype = controls[1].round() as usize;
-                let window = controls[2].round() as usize;
-                let packets = controls[3].round() as usize;
-                if subtype > 3
+                let subtype = layout::integer(controls[1])?;
+                let window = layout::integer(controls[2])?;
+                let packets = layout::integer(controls[3])?;
+                layout::check(
+                    end - begin + 1,
+                    layout::packet_size(subtype)?,
+                    packets,
+                    None,
+                    4,
+                )?;
+                if !controls[0].is_finite()
+                    || controls[0] <= 0.
                     || packets < 2
                     || window < 2
                     || window % 2 != 0
@@ -583,13 +636,12 @@ impl CkKernel {
             }
             selected
         };
-        let packet_size = [8, 4, 14, 7][selected.subtype];
+        let packet_size = layout::packet_size(selected.subtype)?;
         let n = selected.packets;
         let epochs = file.read_doubles(selected.begin + n * packet_size, n)?;
         let low = last_less_than(&epochs, clock).max(1);
-        let high = low + 1;
         let left = (selected.window / 2).min(low);
-        let right = (selected.window / 2).min(n - high + 1);
+        let right = (selected.window / 2).min(n - low);
         let first = low - left;
         let size = left + right;
         let times = &epochs[first..first + size];
@@ -616,11 +668,9 @@ impl CkKernel {
         need_av: bool,
     ) -> Result<Option<CkPointing>, GeoError> {
         let file = &self.files[s.source];
-        let n = file.read_doubles(s.end, 1)?[0] as usize;
-        if n == 0 {
-            return Err(GeoError::BadDaf("empty CK1 segment"));
-        }
+        let n = layout::integer(s.controls(file, 1)?[0])?;
         let size = if s.has_angular_velocity { 7 } else { 4 };
+        layout::check(s.span(), size, n, None, 1)?;
         let ndir = (n - 1) / 100;
         let directories = file.read_doubles(s.begin + (size + 1) * n, ndir)?;
         let skip = directories.partition_point(|x| *x <= t) * 100;
@@ -650,10 +700,9 @@ impl CkKernel {
         need_av: bool,
     ) -> Result<Option<CkPointing>, GeoError> {
         let file = &self.files[s.source];
-        let n = (((s.end - s.begin + 1) as f64 * 100.0 + 1.0) / 1001.0).round() as usize;
-        if n == 0 {
-            return Err(GeoError::BadDaf("empty CK2 segment"));
-        }
+        // span = 10*n + floor((n-1)/100). Invert exactly, then verify.
+        let n = ((s.span() as u64 * 100 + 100) / 1001) as usize;
+        layout::check(s.span(), 9, n, None, 0)?;
         let ndir = (n - 1) / 100;
         let directories = file.read_doubles(s.begin + 10 * n, ndir)?;
         let skip = directories.partition_point(|x| *x <= t) * 100;
@@ -710,13 +759,11 @@ impl CkKernel {
         need_av: bool,
     ) -> Result<Option<CkPointing>, GeoError> {
         let file = &self.files[s.source];
-        let controls = file.read_doubles(s.end - 1, 2)?;
-        let intervals = controls[0].round() as usize;
-        let n = controls[1].round() as usize;
-        if n == 0 || intervals == 0 {
-            return Err(GeoError::BadDaf("empty CK3 segment"));
-        }
+        let controls = s.controls(file, 2)?;
+        let intervals = layout::integer(controls[0])?;
+        let n = layout::integer(controls[1])?;
         let size = if s.has_angular_velocity { 7 } else { 4 };
+        layout::check(s.span(), size, n, Some(intervals), 2)?;
         let ndir = (n - 1) / 100;
         let directories = file.read_doubles(s.begin + (size + 1) * n, ndir)?;
         let skip = directories.partition_point(|x| *x < t) * 100;
@@ -831,7 +878,7 @@ fn evaluate_quaternion_packets(
     need_av: bool,
     checked: bool,
 ) -> Result<(Mat3, Option<[f64; 3]>), GeoError> {
-    let size = [8, 4, 14, 7][subtype];
+    let size = layout::packet_size(subtype)?;
     let n = epochs.len();
     for i in 1..n {
         let previous: [f64; 4] = packets[(i - 1) * size..(i - 1) * size + 4]

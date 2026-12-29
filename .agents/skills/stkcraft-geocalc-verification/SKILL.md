@@ -74,6 +74,14 @@ floating-point bounds. Never infer kernel priority from detached slices.
 A type 13 singleton away from its epoch requires verified coverage via
 `sampled_window_in_segment`. Never widen the segment to force a result.
 
+## CK buffer checks
+
+Read `geocalc://ck-layout`. Run `cargo test --locked --test ck_buffers`
+and retain the original CK order and call sequence. Compare time, reference,
+rotation, optional rates and error outcomes. Reproduce the separate
+MathLib4 source pin and seven integer theorems before citing them.
+Never infer CK accuracy or file authenticity from layout checks.
+
 ## Scientific claims
 
 Read geocalc://operations and geocalc://science when available. Distinguish

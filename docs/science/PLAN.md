@@ -263,3 +263,9 @@ boundary, controls and unresolved proof and numerical obligations.
 half-chord calculation and finite range regressions under SCI-025,
 SCI-027, SCI-028 and SCI-029. Keep unresolved cases and all operation
 decisions in force.
+
+### 2026-12-29 CK snapshots
+
+[REVIEW-038](REVIEW-038.md) tracks DAF and CK input checks, exact
+comparison of both entry points and independent integer bounds. The
+SCI-025 failure and all other operation decisions remain in force.
