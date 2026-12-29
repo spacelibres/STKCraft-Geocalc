@@ -7,6 +7,8 @@ description: Calculate or develop SPICE geometry and event searches with STKCraf
 
 For project text constants, verify the source before calling `TextPck::parse_standalone`. Use `checked_gm` in km³/s² and `checked_radii` in km. Only `Ok(None)` permits fallback. Preserve the native `Pck` profile separately. An empty pool uses `Pck::default()`.
 
+Use the borrowed `gm_record`, `radii_record` or `constant_records` only for local audit. Inspect each token and word in file order. A finite word alone is insufficient for physical use. See REVIEW-042.
+
 Work from the repository checkout when using its tools or fixtures. Read docs/API.md for signatures, docs/ARCHITECTURE.md for the source layout, and docs/STRICT_REMAINING_GAPS.md for supported boundaries. Older WGC audit reports preserve historical findings and are not the current capability inventory.
 
 Use Rust for new code and tests. The default crate is directly reusable

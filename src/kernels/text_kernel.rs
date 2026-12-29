@@ -158,17 +158,21 @@ pub(super) fn decimal(raw: &str) -> Result<f64, GeoError> {
         .ok_or_else(|| error("expected a finite decimal in text PCK"))
 }
 
-pub(super) fn standalone_pool(text: &str) -> Result<HashMap<String, Value>, GeoError> {
+pub(super) fn standalone_pool(
+    text: &str,
+    numbers: &mut HashMap<String, Vec<f64>>,
+) -> Result<HashMap<String, Value>, GeoError> {
     let mut pool = HashMap::new();
-    apply_records(text, &mut pool, &mut false, Mode::Standalone)?;
+    apply_records(text, &mut pool, &mut false, Mode::Standalone(numbers))?;
     Ok(pool)
 }
 
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum Mode {
+enum Mode<'a> {
     Native,
     NativeSource,
-    Standalone,
+    // Save exactly the conversion used to validate each numeric token.
+    // Only a completed standalone parse can publish these arrays.
+    Standalone(&'a mut HashMap<String, Vec<f64>>),
 }
 
 /// Mutate in source order, retaining earlier assignments on a later error.
@@ -198,9 +202,9 @@ fn apply_records(
     data: &str,
     pool: &mut HashMap<String, Value>,
     surface_changed: &mut bool,
-    mode: Mode,
+    mut mode: Mode<'_>,
 ) -> Result<(), GeoError> {
-    let standalone = mode == Mode::Standalone;
+    let standalone = matches!(mode, Mode::Standalone(_));
     let mut inside = !standalone;
     let mut active: Option<String> = None;
     let mut added = 0;
@@ -270,6 +274,10 @@ fn apply_records(
             match tokens[1].kind {
                 Kind::Replace => {
                     pool.remove(&name);
+                    // A string replacement must hide all earlier numeric words.
+                    if let Mode::Standalone(numbers) = &mut mode {
+                        numbers.remove(&name);
+                    }
                 }
                 Kind::Append => {}
                 _ => return Err(error("SPICE(BADVARASSIGN)")),
@@ -341,8 +349,8 @@ fn apply_records(
                     if raw == "@" {
                         return Err(error("SPICE(BADTIMESPEC)"));
                     }
-                    if standalone {
-                        decimal(raw)?;
+                    if let Mode::Standalone(numbers) = &mut mode {
+                        numbers.entry(name.clone()).or_default().push(decimal(raw)?);
                     } else if raw.starts_with('@') {
                         // Keep the original token: consumers resolve it through
                         // Time directly, without decimal formatting/reparsing.
@@ -381,7 +389,7 @@ fn apply_records(
     }
     // Check the current source, since a nonempty pool can come from other
     // files. Native incremental calls deliberately keep partial updates.
-    if mode != Mode::Native {
+    if !matches!(mode, Mode::Native) {
         if active.is_some() {
             return Err(error("unfinished text PCK assignment"));
         }

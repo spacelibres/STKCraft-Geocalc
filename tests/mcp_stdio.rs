@@ -583,6 +583,26 @@ fn mcp_pck_constants_are_pinned_profiled_and_path_free() {
         assert_eq!(&text, result(i));
     }
     assert_eq!(result(1)["source_sha256"], gm);
+    assert_eq!(
+        result(1)["token_sha256"]["gm_km3_s2"],
+        json!(["fb9222654102c20203b029e0ea2f11e90d248bd94cee82bba17da46d5a210aef"])
+    );
+    assert_eq!(
+        result(2)["token_sha256"]["radii_km"],
+        json!([
+            "81640718b078b7f82f1b844c34dc10b6e5f9e87bd7424d9a5beb4e28f31b9855",
+            "81640718b078b7f82f1b844c34dc10b6e5f9e87bd7424d9a5beb4e28f31b9855",
+            "a640bb1a0ad0428a0dc5312ea8845292b60fe4df5ca80b96ac9f85746fe3d6a1"
+        ])
+    );
+    assert_eq!(result(3)["token_sha256"], json!({}));
+    assert_eq!(result(1)["evidence"]["token_review"], "REVIEW-042");
+    assert_eq!(
+        result(1)["evidence"]["decimal64_sha256"],
+        "08e1433f1f92c9f0b9923fc3cf3a1375e0797a70a3ab208e57d09d23885b1f43"
+    );
+    assert_eq!(result(1)["evidence"]["lean_checked"], false);
+    assert!(!rows[1].to_string().contains("4.0350323562548019E+05"));
     assert_eq!(result(1)["values"]["gm_km3_s2"], 403503.2356254802);
     assert_eq!(
         result(1)["binary64"]["gm_km3_s2"],
@@ -608,6 +628,10 @@ fn mcp_pck_constants_are_pinned_profiled_and_path_free() {
         .as_str()
         .unwrap()
         .contains("REVIEW-041"));
+    assert!(rows[9]["result"]["contents"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("REVIEW-042"));
     for row in &rows[1..=8] {
         assert!(!row.to_string().contains("target/kernels/"));
     }
