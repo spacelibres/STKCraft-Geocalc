@@ -30,7 +30,7 @@ fn schema(name: &str) -> Option<(&'static str, Value)> {
             json!({"fk":file,"pck":file,"from":file,"to":file,"epoch_et":number}),
         ),
         CK => (
-            "Query CKGP or CKGPAV in J2000 using encoded ticks. Checked quaternions by default. Explicit rescaled mode is a separate numerical policy. See geocalc://quaternion-scale.",
+            "Query CKGP or CKGPAV in J2000 using encoded ticks. Each call starts with independent search history. Checked quaternions by default. Explicit rescaled mode is a separate numerical policy. See geocalc://quaternion-scale and geocalc://ck-history.",
             json!({
                 "ck":file,"instrument":{"type":"integer","minimum":i32::MIN,"maximum":i32::MAX},
                 "ticks":number,"tolerance_ticks":{"type":"number","minimum":0},
@@ -162,7 +162,9 @@ pub(super) fn call(name: &str, args: &Value) -> Result<Value, String> {
             json!({"pxform":px,"sxform":sx})
         }
         CK => {
-            let kernel = CkKernel::open(string("ck")).map_err(error)?;
+            let kernel = CkKernel::open(string("ck"))
+                .map_err(error)?
+                .with_independent_queries();
             let k = match args.get(POLICY) {
                 None => kernel.with_checked_quaternions(),
                 Some(p) if p == "checked" => kernel.with_checked_quaternions(),
@@ -193,6 +195,9 @@ pub(super) fn call(name: &str, args: &Value) -> Result<Value, String> {
         _ => return Err("unknown probe".into()),
     };
     let mut response = json!({"profiles":profiles(),"values":data,"binary64":bits(&data)?});
+    if name == CK {
+        response["query_history"] = json!("independent");
+    }
     if name == CK && args.get(POLICY).is_some() {
         response[POLICY] = args[POLICY].clone();
         response["evidence"] = json!({"resource":"geocalc://quaternion-scale",

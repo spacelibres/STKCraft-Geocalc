@@ -78,6 +78,7 @@ fn local_probe_names_its_policy_and_keeps_the_conservative_default() {
     let good = probe(Some(json!("rescaled")), tick);
     let result = &good["result"]["structuredContent"];
     assert_eq!(result["quaternion_policy"], "rescaled");
+    assert_eq!(result["query_history"], "independent");
     assert_eq!(result["evidence"]["certified"], false);
     assert_eq!(result["values"]["rotation"], json!(ROT));
     assert_eq!(result["binary64"]["rotation"][0][2], "3ff0000000000000");

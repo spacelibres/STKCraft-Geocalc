@@ -101,6 +101,19 @@ fn evidence_resources_respect_open_and_failed_scopes() {
         include_str!("../docs/science/REVIEW-035.md")
     );
     let scale = read("geocalc://quaternion-scale");
+    let history = read("geocalc://ck-history");
+    let scope = history["result"]["contents"][0]["text"].as_str().unwrap();
+    assert_eq!(scope, include_str!("../docs/science/REVIEW-040.md"));
+    for term in [
+        "SCI-025",
+        "FAIL",
+        "ck_batch_reset",
+        "ck_rate_change",
+        "query_history",
+        "60,198",
+    ] {
+        assert!(scope.contains(term), "missing {term}");
+    }
     let review = scale["result"]["contents"][0]["text"].as_str().unwrap();
     assert_eq!(review, include_str!("../docs/science/REVIEW-039.md"));
     for term in [

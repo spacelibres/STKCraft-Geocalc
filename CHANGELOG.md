@@ -3,6 +3,37 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.21] - 2026-12-29
+
+### Fixed
+
+- Include versioned release notes using one Cargo manifest pattern.
+  The previous package list omitted the 0.2.20 record. Compiling the
+  extracted crate now requires the note for its own package version.
+- Keep the 0.2.20 CK reader policies and scientific limits unchanged.
+  This packaging correction changes no numerical method or interface.
+
+## [0.2.20] - 2026-12-29
+
+### Added
+
+- Rust callers can select `CkKernel::with_independent_queries()` to start
+  every CKGP, CKGPAV and segment-frame query with empty search history.
+  No kernel re-open, byte clone or packet interpolation change is required.
+  Earlier native clones retain their own shared history.
+- The local CK MCP probe reports `query_history` as `independent`.
+  See `geocalc://ck-history` and the three updated Skills.
+
+### Changed
+
+- Native mode still preserves ordered selection and CK6 rate reuse.
+  A separate Rust client compared 60,198 requests against fresh and
+  ordered 0.2.18 readers. Both policies matched their respective controls.
+  They differed from each other on 275 rows. Original records are unchanged.
+- [REVIEW-040](docs/science/REVIEW-040.md) links eight scoped results in
+  MathLib4 0.1.10 and records the two reproductions. SCI-025 remains FAIL.
+  No unrestricted numerical acceptance or registry availability is implied.
+
 ## [0.2.19] - 2026-12-29
 
 ### Added

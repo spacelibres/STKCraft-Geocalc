@@ -43,8 +43,14 @@ pub struct CkKernel {
     files: Vec<Arc<DafFile>>,
     segments: Vec<CkSegment>,
     frames: Frames,
-    reuse: Arc<Mutex<HashMap<i32, Reuse>>>,
-    reuse6: Arc<Mutex<Option<Reuse6>>>,
+    history: Option<Arc<Mutex<SearchHistory>>>,
+}
+// The segment and CK6 mini-segment caches must have the same lifetime.
+// A clone of a native reader intentionally shares both caches.
+#[derive(Default)]
+struct SearchHistory {
+    reuse: HashMap<i32, Reuse>,
+    reuse6: Option<Reuse6>,
 }
 #[derive(Clone, Copy)]
 struct Reuse {
@@ -71,6 +77,7 @@ impl std::fmt::Debug for CkKernel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("CkKernel")
             .field("quaternions", &self.policy)
+            .field("independent_queries", &self.history.is_none())
             .field("segments", &self.segments)
             .finish()
     }
@@ -104,8 +111,7 @@ impl CkKernel {
             files: Vec::new(),
             segments: Vec::new(),
             frames: Frames::new(),
-            reuse: Arc::new(Mutex::new(HashMap::new())),
-            reuse6: Arc::new(Mutex::new(None)),
+            history: Some(Arc::default()),
         };
         for image in files {
             let file = image?;
@@ -155,6 +161,19 @@ impl CkKernel {
     }
     pub fn segments(&self) -> &[CkSegment] {
         &self.segments
+    }
+    /// Start each [Self::pointing], [Self::ckgp] or [Self::ckgpav] call
+    /// with empty search history, as on the first query after opening.
+    /// Files and indexes stay loaded. A clone of this reader is independent
+    /// too. This does not clear history on any pre-existing native clones.
+    ///
+    /// Use this for separately scheduled or replayable queries. Leave the
+    /// default intact to reproduce a native sequence, including rate reuse
+    /// after a CK6 gap. Selection *within* one call is unchanged.
+    #[must_use]
+    pub fn with_independent_queries(mut self) -> Self {
+        self.history = None;
+        self
     }
     /// Reject unsafe quaternion scaling and nonfinite pointing output.
     /// Native mode otherwise follows N0067, including its extreme-scale limits.
@@ -241,17 +260,23 @@ impl CkKernel {
         // CKBSR saves the first candidate's topologically open re-use
         // interval. Its AV filter affects candidate selection, not interval
         // trimming; CKGP following CKGPAV must retain this native behavior.
-        let mut reuse = self
-            .reuse
-            .lock()
+        // A reset of shared caches would race with sibling readers. Keep
+        // scratch state on the caller's stack for the entire search.
+        let mut local = SearchHistory::default();
+        let mut shared = self
+            .history
+            .as_ref()
+            .map(|state| state.lock())
+            .transpose()
             .map_err(|_| GeoError::BadSearch("CK search lock is poisoned"))?;
+        let SearchHistory { reuse, reuse6 } = shared.as_deref_mut().unwrap_or(&mut local);
         if let Some(previous) = reuse.get(&instrument).copied() {
             let segment = &self.segments[previous.segment];
             if ticks > previous.lower + tolerance
                 && ticks < previous.upper - tolerance
                 && (!need_av || segment.has_angular_velocity)
             {
-                if let Some(result) = self.evaluate(segment, ticks, tolerance, need_av)? {
+                if let Some(result) = self.evaluate(segment, ticks, tolerance, need_av, reuse6)? {
                     return Ok(Some(result));
                 }
             }
@@ -276,7 +301,13 @@ impl CkKernel {
             {
                 continue;
             }
-            if new_search && ticks > segment.start_ticks && ticks < segment.end_ticks {
+            // The map is read only on entry. No need to allocate it for a
+            // subsequent call that must start with an empty map.
+            if self.history.is_some()
+                && new_search
+                && ticks > segment.start_ticks
+                && ticks < segment.end_ticks
+            {
                 reuse.insert(
                     instrument,
                     Reuse {
@@ -287,7 +318,7 @@ impl CkKernel {
                 );
             }
             new_search = false;
-            if let Some(result) = self.evaluate(segment, ticks, tolerance, need_av)? {
+            if let Some(result) = self.evaluate(segment, ticks, tolerance, need_av, reuse6)? {
                 return Ok(Some(result));
             }
         }
@@ -300,6 +331,7 @@ impl CkKernel {
         ticks: f64,
         tolerance: f64,
         need_av: bool,
+        reuse6: &mut Option<Reuse6>,
     ) -> Result<Option<CkPointing>, GeoError> {
         let result = match segment.data_type {
             1 => self.type1(segment, ticks, tolerance, need_av),
@@ -307,7 +339,7 @@ impl CkKernel {
             3 => self.type3(segment, ticks, tolerance, need_av),
             4 => self.type4(segment, ticks, tolerance, need_av),
             5 => self.type5(segment, ticks, tolerance, need_av),
-            6 => self.type6(segment, ticks, tolerance, need_av),
+            6 => self.type6(segment, ticks, tolerance, need_av, reuse6),
             other => Err(GeoError::Unsupported(format!("CK data type {other}"))),
         }?;
         if self.policy != QuaternionPolicy::Native {
@@ -522,13 +554,10 @@ impl CkKernel {
         t: f64,
         tol: f64,
         need_av: bool,
+        saved: &mut Option<Reuse6>,
     ) -> Result<Option<CkPointing>, GeoError> {
         let file = &self.files[s.source];
         let mut clock = t.max(s.start_ticks).min(s.end_ticks);
-        let mut saved = self
-            .reuse6
-            .lock()
-            .map_err(|_| GeoError::BadSearch("CK6 search lock is poisoned"))?;
         let previous = saved.take();
         let reusable = previous.filter(|p| {
             if p.source != s.source || p.segment_begin != s.begin {
@@ -656,7 +685,6 @@ impl CkKernel {
         let packets =
             file.read_doubles(selected.begin + first * packet_size, size * packet_size)?;
         *saved = Some(selected);
-        drop(saved);
         let (rotation, av) = evaluate_quaternion_packets(
             selected.subtype,
             selected.rate,

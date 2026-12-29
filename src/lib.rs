@@ -64,6 +64,14 @@
 
 #![forbid(unsafe_code)]
 
+// Cargo verifies the extracted archive, where a source-only version note
+// would be missing. Require this release's record even without MCP enabled.
+const _: &str = include_str!(concat!(
+    "../docs/releases/v",
+    env!("CARGO_PKG_VERSION"),
+    ".md"
+));
+
 mod ephemeris;
 pub mod error;
 #[cfg(feature = "mcp")]

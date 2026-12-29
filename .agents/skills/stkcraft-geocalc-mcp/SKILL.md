@@ -34,6 +34,11 @@ checked mode by default. Only request `quaternion_policy` set to
 evidence limits and binary64 fields. Reject an unknown policy and
 never interpret a query error as a miss.
 
+Check `geocalc://ck-history` and verify `query_history` is `independent`
+for the local CK probe. Compare against an independent Rust query.
+Preserve any native sequence separately. Never infer scientific approval
+from query order independence.
+
 Read `geocalc://ck-layout` before using `ck_pointing_probe`. Inputs use
 encoded ticks. Keep a rejected file separate from a coverage miss. The
 probe accepts a local path, with no upload or digest verification. A

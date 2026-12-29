@@ -511,6 +511,10 @@ fn mcp_spatial_probes_preserve_native_bits_and_misses() {
     for i in [3, 5] {
         assert_eq!(result(i)["values"], json!({"found":false}));
     }
+    for i in [5, 6] {
+        assert_eq!(result(i)["query_history"], "independent");
+    }
+    assert!(result(3).get("query_history").is_none());
     for reply in &replies[7..] {
         assert_eq!(reply["error"]["code"], -32602);
     }

@@ -91,6 +91,11 @@ are in km in the segment frame. The frame probe accepts one FK and one text
 PCK and returns separate row-major PXFORM and SXFORM matrices. CK uses one
 file, J2000, encoded ticks and explicit tolerance in ticks. Angular velocity
 is in radians per second. No time conversion occurs in a CK probe.
+The CK probe opens one reader per call and reports `query_history` as
+`independent`, including on a miss. Compare it with the first query on a
+fresh Rust reader or use `CkKernel::with_independent_queries`. Ordered
+native sequences can differ. See `geocalc://ck-history` for the cases and
+proof limits. This setting does not change the quaternion policy.
 
 ## Kernel context
 
