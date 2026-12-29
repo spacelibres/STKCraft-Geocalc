@@ -5,6 +5,10 @@ description: Calculate or develop SPICE geometry and event searches with STKCraf
 
 # STKCraft Geocalc
 
+For a derivative of range or polar altitude at negative Z, use the Rust
+function `state_columns_with_axial_derivatives`. Default state column
+calls keep the N0067 velocity convention. See REVIEW-043 for scope.
+
 For project text constants, verify the source before calling `TextPck::parse_standalone`. Use `checked_gm` in km³/s² and `checked_radii` in km. Only `Ok(None)` permits fallback. Preserve the native `Pck` profile separately. An empty pool uses `Pck::default()`.
 
 Use the borrowed `gm_record`, `radii_record` or `constant_records` only for local audit. Inspect each token and word in file order. A finite word alone is insufficient for physical use. See REVIEW-042.

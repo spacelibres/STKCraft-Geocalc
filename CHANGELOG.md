@@ -3,6 +3,18 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.24] - 2026-12-30
+
+### Added
+
+- Opt into state_columns_with_axial_derivatives for the sign of the
+  range or polar altitude rate on negative Z. Rectangular and
+  cylindrical Z velocity keep their signed coordinate convention.
+  The existing state column APIs preserve the pinned N0067 values.
+  See [REVIEW-043](docs/science/REVIEW-043.md) for the five differences
+  and the scoped mathematical proof. No new scientific certification.
+  SCI-025 remains FAIL.
+
 ## [0.2.23] - 2026-12-29
 
 ### Added

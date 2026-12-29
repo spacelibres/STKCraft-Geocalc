@@ -288,3 +288,9 @@ host migration. All 24 operation decisions remain unchanged.
 decimal provenance and the full pinned two-file control. Check every
 component against the scoped decimal proof before migrating the host.
 Keep all operation decisions unchanged.
+
+### 2026-12-30 Signed polar rates
+
+[REVIEW-043](REVIEW-043.md) records the negative-axis sign discrepancy,
+the opt-in derivative profile, independent controls and the limits of the Lean
+claim. SCI-027 and all dependent operation decisions remain unchanged.

@@ -1,5 +1,15 @@
 # API guide
 
+### Axial derivative convention
+
+For [the polar rate case](science/REVIEW-043.md), choose
+`state_columns_with_axial_derivatives` with the same arguments as
+`state_columns`. When both vectors are axial and Z is negative, the
+profile returns −VZ for radius or polar altitude. Rectangular and
+cylindrical Z retain VZ. The original functions keep all pinned N0067
+values. The opt-in call rejects nonfinite inputs and outputs. It does
+not resolve the longitude singularity or correct a velocity model.
+
 Use the generated API reference with cargo doc --open. The crate uses std and forbids unsafe Rust. It is not a no_std implementation.
 
 ## Text planetary constants
