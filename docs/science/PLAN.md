@@ -281,3 +281,10 @@ SCI-025 failure and all other operation decisions remain in force.
 decimal profiles. Check active assignments, exact body keys, error
 precedence, digest validation and integer distance controls before any
 host migration. All 24 operation decisions remain unchanged.
+
+### 2026-12-29 Standalone PCK token and word pairs
+
+[REVIEW-042](REVIEW-042.md) adds final-assignment inventory, exact
+decimal provenance and the full pinned two-file control. Check every
+component against the scoped decimal proof before migrating the host.
+Keep all operation decisions unchanged.

@@ -207,7 +207,11 @@ impl Server {
                     ),
                     Some("geocalc://pck-constants") => (
                         "text/markdown",
-                        include_str!("../../docs/science/REVIEW-041.md"),
+                        concat!(
+                            include_str!("../../docs/science/REVIEW-041.md"),
+                            "\n",
+                            include_str!("../../docs/science/REVIEW-042.md")
+                        ),
                     ),
                     Some("geocalc://operations") => (
                         "text/csv",

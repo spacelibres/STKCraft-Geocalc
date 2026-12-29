@@ -67,7 +67,7 @@ fn original_decimal_distance_and_native_discrepancies() {
         assert_eq!(format!("{:x}", Sha256::digest(data.as_bytes())), digest);
         pool.furnsh(&data).unwrap();
         sources.push(TextPck::parse_standalone(&data).unwrap());
-        // The pinned GM and axis records in this ID range occupy one line.
+        // The pinned GM and axis records occupy one line.
         let mut active = false;
         for line in data.lines().map(str::trim) {
             match line {
@@ -90,8 +90,30 @@ fn original_decimal_distance_and_native_discrepancies() {
             }
         }
     }
+    let mut inventory = BTreeMap::new();
+    for source in &sources {
+        let records = source.constant_records().unwrap();
+        assert!(records.windows(2).all(|w| w[0].name < w[1].name));
+        for record in records {
+            assert_eq!(record.tokens.len(), record.values.len());
+            assert!(inventory
+                .insert(record.name.to_owned(), record.tokens.to_vec())
+                .is_none());
+        }
+    }
+    assert_eq!(inventory, originals);
+    assert_eq!(inventory.values().map(Vec::len).sum::<usize>(), 399);
     let mut gaps = BTreeMap::new();
-    for id in 0..=1000 {
+    let mut ids: std::collections::BTreeSet<i32> = (0..=1000).collect();
+    for key in originals.keys() {
+        let (prefix, _) = key.split_once('_').unwrap();
+        ids.insert(prefix.strip_prefix("BODY").unwrap().parse().unwrap());
+    }
+    assert_eq!(ids.len(), 1064);
+    let zero_ids = [
+        905, 120120347, 120136199, 120469705, 120612095, 120612687, 153031823, 153092511,
+    ];
+    for id in ids {
         let gm = sources
             .iter()
             .rev()
@@ -100,8 +122,15 @@ fn original_decimal_distance_and_native_discrepancies() {
             .iter()
             .rev()
             .find_map(|p| p.checked_radii(id).transpose());
-        if id == 905 {
-            assert_eq!(originals["BODY905_GM"], ["0.000000000000000E+00"]);
+        if zero_ids.contains(&id) {
+            let tokens = &originals[&format!("BODY{id}_GM")];
+            assert_eq!(tokens.len(), 1);
+            assert!(tokens[0]
+                .split(['D', 'd', 'E', 'e'])
+                .next()
+                .unwrap()
+                .bytes()
+                .all(|b| matches!(b, b'0' | b'.')));
             assert!(gm.unwrap().is_err());
             assert_eq!(pool.gm(id), Some(0.));
             assert!(radii.is_none() && pool.radii(id).is_none());
@@ -136,11 +165,13 @@ fn original_decimal_distance_and_native_discrepancies() {
     assert_eq!(
         gaps,
         BTreeMap::from([
-            (("GM", 0), 43),
-            (("GM", 1), 16),
-            (("GM", 2), 2),
+            (("GM", 0), 70),
+            (("GM", 1), 29),
+            (("GM", 2), 3),
+            (("GM", 3), 1),
+            (("GM", 4), 2),
             (("GM", 5), 1),
-            (("RADII", 0), 231)
+            (("RADII", 0), 285)
         ])
     );
 }

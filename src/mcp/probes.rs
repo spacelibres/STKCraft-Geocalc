@@ -165,6 +165,22 @@ fn constants(args: &Value) -> Result<Value, String> {
     let gm = kernel.checked_gm(body).map_err(|e| e.to_string())?;
     let radii = kernel.checked_radii(body).map_err(|e| e.to_string())?;
     let mut data = json!({"gm_found":gm.is_some(),"radii_found":radii.is_some()});
+    let mut token_sha256 = json!({});
+    // Hash only the already selected numeric components. Neither decimal
+    // source strings nor file paths belong in the MCP response.
+    for (field, result) in [
+        ("gm_km3_s2", kernel.gm_record(body)),
+        ("radii_km", kernel.radii_record(body)),
+    ] {
+        if let Some(record) = result.map_err(|e| e.to_string())? {
+            let hashes: Vec<_> = record
+                .tokens
+                .iter()
+                .map(|token| format!("{:x}", Sha256::digest(token.as_bytes())))
+                .collect();
+            token_sha256[field] = json!(hashes);
+        }
+    }
     if let Some(value) = gm {
         data["gm_km3_s2"] = json!(value);
     }
@@ -174,7 +190,10 @@ fn constants(args: &Value) -> Result<Value, String> {
     Ok(
         json!({"profiles":profiles(),"values":data,"binary64":bits(&data)?,
         "source_sha256":sha,"body":body,"decimal_conversion":"binary64NearestTiesEven",
-        "evidence":{"resource":"geocalc://pck-constants","review":"REVIEW-041","certified":false}}),
+        "token_sha256":token_sha256,
+        "evidence":{"resource":"geocalc://pck-constants","review":"REVIEW-041","certified":false,
+        "token_review":"REVIEW-042","lean_checked":false,
+        "decimal64_sha256":"08e1433f1f92c9f0b9923fc3cf3a1375e0797a70a3ab208e57d09d23885b1f43"}}),
     )
 }
 pub(super) fn call(name: &str, args: &Value) -> Result<Value, String> {

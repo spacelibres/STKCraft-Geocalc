@@ -66,6 +66,14 @@ unavailable over MCP.
 
 ## Read-only Rust probes
 
+The optional `token_sha256` object has one digest array per selected field,
+keyed by `gm_km3_s2` or `radii_km`. Preserve component order. A digest
+covers the original numeric token's ASCII bytes before D/d normalization.
+Missing fields have no entry. Compare the file digest first. Neither
+`evidence.decimal64_sha256` nor a matching digest indicates that the
+actual input went through Lean. `evidence.lean_checked` remains false.
+See [REVIEW-042](science/REVIEW-042.md).
+
 The local `pck_constants_probe` requires a signed 32-bit body ID, the
 path to a single KPL/PCK file and an independently reviewed SHA-256.
 Check `source_sha256`, `decimal_conversion`, `values` and `binary64`.

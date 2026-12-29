@@ -3,6 +3,24 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.23] - 2026-12-29
+
+### Added
+
+- Borrow final numeric arrays, GM and radii records from a single
+  standalone parse. A complete inventory validates canonical signed
+  identifiers, numeric types and arity before exposing any records.
+- Return ordered SHA-256 digests of selected decimal tokens through
+  the local MCP probe. It never returns their spellings or runs Lean.
+
+### Changed
+
+- Reuse the original standalone conversion for checked values and
+  evidence. Preserve native pool behavior and physical rejection of
+  nonpositive values. The expanded two-file controls cover 399 words,
+  including eight rejected zero GM values. The 36 positive native GM
+  differences remain explicit. No new scientific certification.
+
 ## [0.2.22] - 2026-12-29
 
 ### Fixed

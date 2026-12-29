@@ -17,6 +17,22 @@ For each variable, walk sources from highest to lowest priority. Stop at
 the first value or error. Continue only on `Ok(None)`. A source with
 `+=` cannot be assigned to a single digest under this contract.
 
+### Standalone constant records
+
+Each successful `TextPck` owns the conversion words. `array(name)` borrows
+a final numeric array and returns no array for absent and opaque values.
+Use `gm_record(body)` and `radii_record(body)` to distinguish absence from
+an invalid type or length. Each borrowed `PckConstantRecord` pairs
+`tokens[i]` with `values[i].to_bits()` in assignment order. A finite word
+can be zero or negative. Always use the checked queries for selection.
+
+For an offline audit call `constant_records()`. All final names that start
+with BODY and end with _GM or _RADII are checked in bytewise name order.
+Use the canonical decimal spelling of an i32 body ID, with no leading
+plus, padded zeros or negative zero. An inventory error does not change
+unrelated individual queries. The empty inventory is valid for an
+orientation-only source. See [REVIEW-042](science/REVIEW-042.md).
+
 The standalone reader converts decimal tokens with Rust binary64
 rounding. The native `Pck` API retains its separate numerical profile.
 Record which API ran. See [REVIEW-041](science/REVIEW-041.md) for the
