@@ -5,6 +5,7 @@ use crate::{
     daf::{DafFile, DafKind},
     error::GeoError,
     frame::{mat_mul, transpose, Frames, Mat3, IDENTITY},
+    frames::quaternion::{norm4, q2m},
 };
 use std::{
     collections::HashMap,
@@ -38,7 +39,7 @@ pub struct CkSegment {
 }
 #[derive(Clone)]
 pub struct CkKernel {
-    checked: bool,
+    policy: QuaternionPolicy,
     files: Vec<Arc<DafFile>>,
     segments: Vec<CkSegment>,
     frames: Frames,
@@ -69,6 +70,7 @@ struct Reuse6 {
 impl std::fmt::Debug for CkKernel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("CkKernel")
+            .field("quaternions", &self.policy)
             .field("segments", &self.segments)
             .finish()
     }
@@ -98,7 +100,7 @@ impl CkKernel {
         files: impl Iterator<Item = Result<DafFile, GeoError>>,
     ) -> Result<Self, GeoError> {
         let mut kernel = Self {
-            checked: false,
+            policy: QuaternionPolicy::Native,
             files: Vec::new(),
             segments: Vec::new(),
             frames: Frames::new(),
@@ -157,7 +159,16 @@ impl CkKernel {
     /// Reject unsafe quaternion scaling and nonfinite pointing output.
     /// Native mode otherwise follows N0067, including its extreme-scale limits.
     pub fn with_checked_quaternions(mut self) -> Self {
-        self.checked = true;
+        self.policy = QuaternionPolicy::Checked;
+        self
+    }
+    /// Opt in to common power-of-two scaling for extreme finite nonzero
+    /// quaternions. No silent retry in native or checked mode. For CK5/6,
+    /// preserve the common scale of each window and its quaternion rates.
+    /// Reject lossy scaling, invalid inputs and nonfinite outputs. This
+    /// numerical policy is distinct from N0067 bitwise compatibility.
+    pub fn with_rescaled_quaternions(mut self) -> Self {
+        self.policy = QuaternionPolicy::Rescaled;
         self
     }
     pub fn ckgp(
@@ -205,6 +216,11 @@ impl CkKernel {
                 .angular_velocity
                 .map(|av| rotate(&transpose(&rotation), av).map(|x| 0.0 + x));
             pointing.reference_frame = reference;
+            // A finite but extreme angular rate may overflow during the
+            // final basis change, after the native-frame checks.
+            if self.policy != QuaternionPolicy::Native {
+                check_output(&pointing)?;
+            }
         }
         Ok(Some(pointing))
     }
@@ -294,17 +310,9 @@ impl CkKernel {
             6 => self.type6(segment, ticks, tolerance, need_av),
             other => Err(GeoError::Unsupported(format!("CK data type {other}"))),
         }?;
-        if self.checked {
+        if self.policy != QuaternionPolicy::Native {
             if let Some(p) = &result {
-                if p.rotation
-                    .iter()
-                    .flatten()
-                    .chain(p.angular_velocity.iter().flatten())
-                    .any(|x| !x.is_finite())
-                    || !p.clock.is_finite()
-                {
-                    return Err(GeoError::BadDaf("nonfinite CK pointing"));
-                }
+                check_output(p)?;
             }
         }
         Ok(result)
@@ -391,7 +399,7 @@ impl CkKernel {
             offset += count;
         }
         let quaternion = [values[0], values[1], values[2], values[3]];
-        check_scale(self.checked, quaternion)?;
+        let (quaternion, _) = self.policy.prepare(quaternion)?;
         let length = norm4(quaternion);
         let q = if length > 0.0 {
             quaternion.map(|v| v / length)
@@ -504,7 +512,7 @@ impl CkKernel {
             times,
             packets,
             need_av,
-            self.checked,
+            self.policy,
         )?;
         Ok(Some(point(s, clock, rotation, av)))
     }
@@ -656,7 +664,7 @@ impl CkKernel {
             times,
             packets,
             need_av,
-            self.checked,
+            self.policy,
         )?;
         Ok(Some(point(s, clock, rotation, av)))
     }
@@ -680,11 +688,11 @@ impl CkKernel {
             return Ok(None);
         }
         let record = file.read_doubles(s.begin + (skip + i) * size, size)?;
-        check_scale(self.checked, record[..4].try_into().unwrap())?;
+        let (q, _) = self.policy.prepare(record[..4].try_into().unwrap())?;
         Ok(Some(point(
             s,
             times[i],
-            q2m(record[..4].try_into().unwrap()),
+            q2m(q),
             if need_av {
                 Some(record[4..7].try_into().unwrap())
             } else {
@@ -737,13 +745,10 @@ impl CkKernel {
         };
         let record = file.read_doubles(s.begin + (skip + index) * 8, 8)?;
         let av: [f64; 3] = record[4..7].try_into().unwrap();
-        check_scale(self.checked, record[..4].try_into().unwrap())?;
+        let (q, _) = self.policy.prepare(record[..4].try_into().unwrap())?;
         let time = (clock - starts[index]) * record[7];
         let angle = time * crate::surface::norm(av);
-        let rotation = mat_mul(
-            &q2m(record[..4].try_into().unwrap()),
-            &transpose(&axisar(av, angle)),
-        );
+        let rotation = mat_mul(&q2m(q), &transpose(&axisar(av, angle)));
         Ok(Some(point(
             s,
             clock,
@@ -814,14 +819,14 @@ impl CkKernel {
         } else {
             None
         };
-        check_scale(self.checked, l[..4].try_into().unwrap())?;
-        check_scale(self.checked, r[..4].try_into().unwrap())?;
+        let (left, _) = self.policy.prepare(l[..4].try_into().unwrap())?;
+        let (right, _) = self.policy.prepare(r[..4].try_into().unwrap())?;
         if lt == rt {
-            return Ok(Some(point(s, lt, q2m(l[..4].try_into().unwrap()), av1)));
+            return Ok(Some(point(s, lt, q2m(left), av1)));
         }
         let fraction = (t - lt) / (rt - lt);
-        let m1 = q2m(l[..4].try_into().unwrap());
-        let m2 = q2m(r[..4].try_into().unwrap());
+        let m1 = q2m(left);
+        let m2 = q2m(right);
         let relative = mat_mul(&transpose(&m2), &m1);
         // CKE03 calls RAXISA -> M2Q. Nonfinite relative rotations fail ISROT.
         if relative.iter().flatten().any(|v| !v.is_finite()) {
@@ -876,10 +881,13 @@ fn evaluate_quaternion_packets(
     epochs: &[f64],
     mut packets: Vec<f64>,
     need_av: bool,
-    checked: bool,
+    policy: QuaternionPolicy,
 ) -> Result<(Mat3, Option<[f64; 3]>), GeoError> {
     let size = layout::packet_size(subtype)?;
     let n = epochs.len();
+    if policy == QuaternionPolicy::Rescaled {
+        rescale_window(&mut packets, size, subtype)?;
+    }
     for i in 1..n {
         let previous: [f64; 4] = packets[(i - 1) * size..(i - 1) * size + 4]
             .try_into()
@@ -924,7 +932,7 @@ fn evaluate_quaternion_packets(
         }
     }
     let raw: [f64; 4] = values[..4].try_into().unwrap();
-    check_scale(checked, raw)?;
+    let (raw, scale) = policy.prepare(raw)?;
     let magnitude = norm4(raw);
     let q = if subtype == 3 {
         if magnitude > 0.0 {
@@ -961,7 +969,10 @@ fn evaluate_quaternion_packets(
         }
         Some(av)
     } else {
-        let derivative: [f64; 4] = values[4..].try_into().unwrap();
+        let mut derivative: [f64; 4] = values[4..].try_into().unwrap();
+        if scale != 1.0 {
+            rescale_exact(&mut derivative, scale)?;
+        }
         let mut product = 0.0;
         for i in 0..4 {
             product += q[i] * derivative[i];
@@ -1030,49 +1041,113 @@ fn last_less_than(values: &[f64], x: f64) -> usize {
     }
     begin
 }
-fn norm4(q: [f64; 4]) -> f64 {
-    let maximum = q.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
-    if maximum == 0.0 {
-        return 0.0;
-    }
-    let mut sum = 0.0;
-    for value in q {
-        let scaled = value / maximum;
-        sum += scaled * scaled;
-    }
-    maximum * sum.sqrt()
-}
-// Conservative guard on the sum used by Q2M. Reject zero, subnormal
-// and overflowing sums before a reciprocal can erase the rotation.
-fn check_scale(checked: bool, q: [f64; 4]) -> Result<(), GeoError> {
-    if checked && !q.iter().map(|x| x * x).sum::<f64>().is_normal() {
-        return Err(GeoError::BadDaf("unsafe CK quaternion squared norm"));
+fn check_output(p: &CkPointing) -> Result<(), GeoError> {
+    if !p.clock.is_finite()
+        || p.rotation
+            .iter()
+            .flatten()
+            .chain(p.angular_velocity.iter().flatten())
+            .any(|x| !x.is_finite())
+    {
+        return Err(GeoError::BadDaf("nonfinite CK pointing"));
     }
     Ok(())
 }
 
-fn q2m(q: [f64; 4]) -> Mat3 {
-    let (mut a, mut b, mut c) = (q[0] * q[1], q[0] * q[2], q[0] * q[3]);
-    let (mut d, mut e, mut f) = (q[1] * q[2], q[1] * q[3], q[2] * q[3]);
-    let (mut x, mut y, mut z) = (q[1] * q[1], q[2] * q[2], q[3] * q[3]);
-    let sum = q[0] * q[0] + x + y + z;
-    if sum != 1.0 && sum != 0.0 {
-        let scale = 1.0 / sum;
-        a *= scale;
-        b *= scale;
-        c *= scale;
-        d *= scale;
-        e *= scale;
-        f *= scale;
-        x *= scale;
-        y *= scale;
-        z *= scale;
+#[cfg(test)]
+mod scaling_tests;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum QuaternionPolicy {
+    Native,
+    Checked,
+    Rescaled,
+}
+
+impl QuaternionPolicy {
+    fn prepare(self, mut q: [f64; 4]) -> Result<([f64; 4], f64), GeoError> {
+        let mut scale = 1.0;
+        if self == Self::Rescaled {
+            scale = divisor(peak(&q)?);
+            if scale != 1.0 {
+                rescale_exact(&mut q, scale)?;
+            }
+        }
+        if self != Self::Native && !q.iter().map(|x| x * x).sum::<f64>().is_normal() {
+            return Err(GeoError::BadDaf("unsafe CK quaternion squared norm"));
+        }
+        Ok((q, scale))
     }
-    [
-        [1.0 - (y + z) * 2.0, (d - c) * 2.0, (e + b) * 2.0],
-        [(d + c) * 2.0, 1.0 - (x + z) * 2.0, (f - a) * 2.0],
-        [(e - b) * 2.0, (f + a) * 2.0, 1.0 - (x + y) * 2.0],
-    ]
+}
+
+fn peak(q: &[f64]) -> Result<f64, GeoError> {
+    let largest = q.iter().map(|x| x.abs()).fold(0.0_f64, f64::max);
+    if largest == 0.0 || q.iter().any(|x| !x.is_finite()) {
+        return Err(GeoError::BadDaf("zero or nonfinite CK quaternion"));
+    }
+    Ok(largest)
+}
+
+// IEEE binary64. A normal leading square needs 2e >= -1022.
+// Four components strictly below 2^511 have squared sum below 2^1024.
+// The largest allowed unbiased leading exponent is therefore 510.
+const FRACTION_BITS: u32 = f64::MANTISSA_DIGITS - 1;
+const EXPONENT_BIAS: u64 = (f64::MAX_EXP - 1) as u64;
+const MAX_SAFE_EXP: u64 = (f64::MAX_EXP as u64 - 4) / 2;
+const LOW_FIELD: u64 = EXPONENT_BIAS - (1 - f64::MIN_EXP) as u64 / 2;
+const HIGH_FIELD: u64 = EXPONENT_BIAS + MAX_SAFE_EXP;
+
+// peak() guarantees a finite positive magnitude. Outside the safe
+// interval reduce the leading magnitude to [1, 2).
+fn divisor(largest: f64) -> f64 {
+    let bits = largest.to_bits();
+    let exponent = bits >> FRACTION_BITS;
+    match exponent {
+        0 if bits != 0 => f64::from_bits(1_u64 << bits.ilog2()),
+        LOW_FIELD..=HIGH_FIELD => 1.0,
+        _ => f64::from_bits(exponent << FRACTION_BITS),
+    }
+}
+
+fn rescale_exact(values: &mut [f64], scale: f64) -> Result<(), GeoError> {
+    for x in values {
+        // Division also works when a subnormal divisor has no finite reciprocal.
+        let scaled = *x / scale;
+        if !scaled.is_finite() || (scaled * scale).to_bits() != x.to_bits() {
+            return Err(GeoError::BadDaf("lossy CK quaternion scaling"));
+        }
+        *x = scaled;
+    }
+    Ok(())
+}
+
+// One divisor for the entire interpolation window. Scaling individual
+// records would change polynomial weights and potentially the sign test.
+// Hermite q derivatives share it. AV and angular acceleration never do.
+fn rescale_window(packets: &mut [f64], size: usize, subtype: usize) -> Result<(), GeoError> {
+    let mut largest = 0.0_f64;
+    for record in packets.chunks_exact(size) {
+        largest = largest.max(peak(&record[..4])?);
+    }
+    if largest == 0.0 {
+        return Err(GeoError::BadDaf("empty CK quaternion window"));
+    }
+    // For an overflowing window use the smallest binary shift that puts
+    // every component below 2^511. Scaling all the way to one could erase
+    // low bits in a neighbouring packet with a very different magnitude.
+    let exponent = largest.to_bits() >> FRACTION_BITS;
+    let scale = if exponent > HIGH_FIELD {
+        f64::from_bits((exponent - MAX_SAFE_EXP) << FRACTION_BITS)
+    } else {
+        divisor(largest)
+    };
+    if scale != 1.0 {
+        let width = if subtype % 2 == 0 { 8 } else { 4 };
+        for record in packets.chunks_exact_mut(size) {
+            rescale_exact(&mut record[..width], scale)?;
+        }
+    }
+    Ok(())
 }
 
 /// The CK axis-angle profile requires the active glibc R3 profile.

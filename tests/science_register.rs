@@ -100,6 +100,19 @@ fn evidence_resources_respect_open_and_failed_scopes() {
         report["result"]["contents"][0]["text"],
         include_str!("../docs/science/REVIEW-035.md")
     );
+    let scale = read("geocalc://quaternion-scale");
+    let review = scale["result"]["contents"][0]["text"].as_str().unwrap();
+    assert_eq!(review, include_str!("../docs/science/REVIEW-039.md"));
+    for term in [
+        "SCI-025",
+        "FAIL",
+        "q_rate_scale",
+        "binary64",
+        "quaternion_policy",
+        "60,198",
+    ] {
+        assert!(review.contains(term), "missing {term}");
+    }
     let ck_uri = "geocalc://ck-layout";
     let layout = read(ck_uri);
     let layout = layout["result"]["contents"][0]["text"].as_str().unwrap();

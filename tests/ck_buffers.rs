@@ -99,6 +99,9 @@ fn discrete_pointing_has_no_synthetic_rate_or_extrapolation() {
 // Preserve signed zero, optional rate, returned frame and errors.
 fn compare(files: &[&str], rows: &str, order: Option<&str>) -> usize {
     let a = CkKernel::open_all(files).unwrap();
+    let scaled = CkKernel::open_all(files)
+        .unwrap()
+        .with_rescaled_quaternions();
     let b =
         CkKernel::from_buffers(files.iter().map(|p| std::fs::read(p).unwrap()).collect()).unwrap();
     let mut count = 0;
@@ -131,10 +134,88 @@ fn compare(files: &[&str], rows: &str, order: Option<&str>) -> usize {
                 })
             })
         };
-        assert_eq!(query(&a), query(&b), "{i} {t} {tol} {av} {frame}");
+        let expected = query(&a);
+        assert_eq!(expected, query(&b), "{i} {t} {tol} {av} {frame}");
+        assert_eq!(
+            expected,
+            query(&scaled),
+            "scaled {i} {t} {tol} {av} {frame}"
+        );
         count += 1;
     }
     count
+}
+
+#[test]
+fn signed_binary_powers_reach_the_public_reader_at_all_exponents() {
+    let mut data = sample();
+    for exponent in -1074..=1023 {
+        let power = if exponent < -1022 {
+            f64::from_bits(1u64 << (exponent + 1074))
+        } else {
+            2f64.powi(exponent)
+        };
+        for t in [power, -power] {
+            for (index, x) in [t, -t, t, -t].into_iter().enumerate() {
+                set(&mut data, 385 + index, x);
+            }
+            let hit = CkKernel::from_bytes(data.clone())
+                .unwrap()
+                .with_rescaled_quaternions()
+                .ckgp(-1001, 42., 0., 1)
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                hit.rotation,
+                [[0., 0., 1.], [-1., 0., 0.], [0., -1., 0.]],
+                "e={exponent}"
+            );
+            assert_eq!(hit.clock, 42.);
+            assert_eq!(hit.reference_frame, 1);
+            assert!(hit.angular_velocity.is_none());
+        }
+    }
+}
+
+#[test]
+fn basis_change_cannot_emit_infinite_rates_in_checked_modes() {
+    let mut b = sample();
+    b[84..88].copy_from_slice(&394_i32.to_le_bytes());
+    b[1076..1080].copy_from_slice(&1_i32.to_le_bytes());
+    b[1084..1088].copy_from_slice(&393_i32.to_le_bytes());
+    for (index, x) in [f64::MAX, f64::MAX, f64::MAX, 42., 1.]
+        .into_iter()
+        .enumerate()
+    {
+        set(&mut b, 389 + index, x);
+    }
+    let reader = CkKernel::from_bytes(b).unwrap();
+    let native = reader.ckgpav(-1001, 42., 0., 17).unwrap().unwrap();
+    assert!(native
+        .angular_velocity
+        .unwrap()
+        .iter()
+        .any(|x| !x.is_finite()));
+    for kernel in [
+        reader.clone().with_checked_quaternions(),
+        reader.with_rescaled_quaternions(),
+    ] {
+        assert_eq!(
+            kernel
+                .ckgpav(-1001, 42., 0., 1)
+                .unwrap()
+                .unwrap()
+                .angular_velocity,
+            Some([f64::MAX; 3])
+        );
+        assert!(kernel.ckgpav(-1001, 42., 0., 17).is_err());
+        assert!(kernel
+            .ckgp(-1001, 42., 0., 17)
+            .unwrap()
+            .unwrap()
+            .angular_velocity
+            .is_none());
+    }
 }
 
 #[test]

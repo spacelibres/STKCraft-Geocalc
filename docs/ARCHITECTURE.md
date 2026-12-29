@@ -17,6 +17,14 @@ The source tree is grouped by responsibility. Public root module names remain co
 
 Each group has a mod.rs describing its purpose. Private algorithm helpers stay private through crate-level compatibility aliases; moving files does not change mathematical operation order.
 
+## Attitude kernels and fixed frames
+
+`frames/quaternion.rs` owns the four-component norm and scalar-first
+rotation expansion. CK selects its policy at the reader boundary.
+TKFRAME retains its own input normalization. The MCP adapter selects
+a checked policy and reports evidence without computing rotations.
+See [the numerical review](science/REVIEW-039.md).
+
 ## Direction angles
 
 `geometry/separation.rs` owns unit directions and the three-dimensional

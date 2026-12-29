@@ -28,6 +28,12 @@ The calculate_csv tool is an explicit bridge for the advertised calculator modes
 
 ## Supply a reproducible scientific context
 
+Read `geocalc://quaternion-scale` for SCI-025. The local CK probe uses
+checked mode by default. Only request `quaternion_policy` set to
+`rescaled` when selected by the caller. Preserve the returned policy,
+evidence limits and binary64 fields. Reject an unknown policy and
+never interpret a query error as a miss.
+
 Read `geocalc://ck-layout` before using `ck_pointing_probe`. Inputs use
 encoded ticks. Keep a rejected file separate from a coverage miss. The
 probe accepts a local path, with no upload or digest verification. A

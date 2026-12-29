@@ -3,6 +3,28 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.19] - 2026-12-29
+
+### Added
+
+- Rust callers can explicitly select `CkKernel::with_rescaled_quaternions`
+  for finite nonzero quaternion records. CK5 and CK6 share a power-of-two
+  divisor across each window and its quaternion derivatives. Reject lossy
+  changes of scale. Keep explicitly stored angular rates in rad/s.
+- The local MCP `ck_pointing_probe` accepts `quaternion_policy`. Omission
+  retains checked mode. See `geocalc://quaternion-scale` and the three Skills.
+
+### Changed
+
+- Share one scalar-first rotation expansion and norm between CK and fixed
+  frames. Preserve native comparison arithmetic and the original controls.
+  A checked inertial basis change now rejects a nonfinite output rate.
+- The scaled path recovered all 72 synthetic signed-family rotations.
+  The 60,198 normal replay queries agreed with the native reader. Seven
+  Lean identities concern exact reals. [REVIEW-039](docs/science/REVIEW-039.md)
+  records the evidence and limits. SCI-025 remains FAIL for unrestricted
+  native inputs. No scientific certification or default mode change.
+
 ## [0.2.18] - 2026-12-29
 
 ### Added
