@@ -66,9 +66,22 @@ unavailable over MCP.
 
 ## Read-only Rust probes
 
-Web mode (STKCRAFT_WEB_FULL_OUTPUT=1) hides all four probes and rejects
+The local `pck_constants_probe` requires a signed 32-bit body ID, the
+path to a single KPL/PCK file and an independently reviewed SHA-256.
+Check `source_sha256`, `decimal_conversion`, `values` and `binary64`.
+Missing fields have false `gm_found` or `radii_found` flags and no numeric
+entry. The returned fields are `gm_km3_s2` and `radii_km`. A bad digest,
+a malformed source or an invalid winning definition fails the call.
+Consult `geocalc://pck-constants` for review scope. This tool never binds
+a force model or changes an existing kernel pool.
+
+~~~jsonl
+{"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"pck_constants_probe","arguments":{"pck":"target/kernels/gm_de440.tpc","body":3,"expected_sha256":"924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140"}}}
+~~~
+
+Web mode (STKCRAFT_WEB_FULL_OUTPUT=1) hides all five probes and rejects
 direct calls. The web workspace filters the CSV bridge and exposes 24
-calculations. Local discovery returns 24 family tools, one CSV bridge and four probes. The
+calculations. Local discovery returns 24 family tools, one CSV bridge and five probes. The
 probes run inside the Rust server and take direct arguments. They require
 no SPK. After initialization send each JSON object as one line.
 

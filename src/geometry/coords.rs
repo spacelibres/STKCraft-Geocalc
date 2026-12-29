@@ -418,7 +418,14 @@ mod planetographic_metadata {
             if f[2] != "NONE" {
                 text += &format!("BODY{body}_PGR_POSITIVE_LON = '{}'\n", f[2]);
             }
-            let pck = crate::pck::Pck::from_text(&text).unwrap();
+            let pck = if f[1].is_empty() && f[2] == "NONE" {
+                // This control intentionally has no metadata. An empty pool
+                // is valid, while a supplied source must define some data.
+                assert!(crate::pck::Pck::from_text(&text).is_err());
+                crate::pck::Pck::default()
+            } else {
+                crate::pck::Pck::from_text(&text).unwrap()
+            };
             for component in 0..3 {
                 let result = coordinate_value_with_pck(
                     [3., 4., 5.],

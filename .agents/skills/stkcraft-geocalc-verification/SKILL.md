@@ -5,6 +5,8 @@ description: Verify STKCraft GeoCalc numerical reproducibility with Rust, MCP an
 
 # GeoCalc precision checks
 
+For text PCK replay, read `geocalc://pck-constants` and REVIEW-041. Compare `pck_constants_probe` against the same decimal profile, file digest and signed body ID. Check `gm_km3_s2` and `radii_km` bitwise. Keep native and standalone records separate. Never turn a measured gap into a tolerance.
+
 Work in the GeoCalc checkout. Use the Rust library directly for integration.
 Keep native and portable runs in separate processes. Record kernel hashes,
 load order, input units, version and effective profiles before comparing.

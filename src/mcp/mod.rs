@@ -175,6 +175,7 @@ impl Server {
                     {"uri":"geocalc://ck-layout","name":"CK snapshots, layout checks and limits","mimeType":"text/markdown"},
                     {"uri":"geocalc://quaternion-scale","name":"CK quaternion policies and limits","mimeType":"text/markdown"},
                     {"uri":"geocalc://ck-history","name":"Independent CK queries and native history","mimeType":"text/markdown"},
+                    {"uri":"geocalc://pck-constants","name":"Planetary constants and decimal profiles","mimeType":"text/markdown"},
                     {"uri":"geocalc://operations","name":"Operation review register","mimeType":"text/csv"}
                 ]})
             }
@@ -203,6 +204,10 @@ impl Server {
                     Some("geocalc://ck-history") => (
                         "text/markdown",
                         include_str!("../../docs/science/REVIEW-040.md"),
+                    ),
+                    Some("geocalc://pck-constants") => (
+                        "text/markdown",
+                        include_str!("../../docs/science/REVIEW-041.md"),
                     ),
                     Some("geocalc://operations") => (
                         "text/csv",

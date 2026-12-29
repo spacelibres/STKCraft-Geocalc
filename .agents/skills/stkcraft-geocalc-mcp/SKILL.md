@@ -5,6 +5,8 @@ description: Configure, run, test, or use the optional STKCraft-Geocalc stdio MC
 
 # STKCraft Geocalc MCP
 
+Use `pck_constants_probe` only in local mode. Supply an approved `pck` path, `expected_sha256` from an independent record and an integer `body`. Check the digest, decimal conversion, presence flags and `binary64`. Missing fields stay absent. Stop on errors and read `geocalc://pck-constants` before interpreting the result.
+
 This is the optional local geometry server, not the separate STKCraft-time MCP server or NASA's HTTP API. Read docs/MCP.md in the checkout for maintained schemas and examples; use docs/STRICT_REMAINING_GAPS.md for scientific limits.
 
 ## Start and discover

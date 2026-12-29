@@ -43,7 +43,7 @@ fn mcp_stdio_initialize_discovery_and_notification_silence() {
     ]);
     assert_eq!(response.len(), 3);
     assert_eq!(response[0]["result"]["protocolVersion"], "2025-11-25");
-    assert_eq!(response[1]["result"]["tools"].as_array().unwrap().len(), 29);
+    assert_eq!(response[1]["result"]["tools"].as_array().unwrap().len(), 30);
     let probe = response[1]["result"]["tools"]
         .as_array()
         .unwrap()
@@ -554,12 +554,73 @@ fn mcp_spatial_probes_preserve_native_bits_and_misses() {
 }
 
 #[test]
+fn mcp_pck_constants_are_pinned_profiled_and_path_free() {
+    let gm = "924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140";
+    let axes = "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1";
+    let query = |source: &str, pin: &str, body: i64| {
+        json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"pck_constants_probe","arguments":{"body":body,"pck":format!("target/kernels/{source}"),"expected_sha256":pin}}}).to_string()
+    };
+    let rows=run(&[
+        init(),
+        json!({"jsonrpc":"2.0","method":"notifications/initialized"}).to_string(),
+        query("gm_de440.tpc",gm,3),
+        query("pck00011.tpc",&axes.to_uppercase(),499),
+        query("gm_de440.tpc",gm,-1),
+        query("gm_de440.tpc",axes,3),
+        query("gm_de440.tpc",gm,905),
+        query("private-absent.tpc",gm,3),
+        query("gm_de440.tpc","wrong",3),
+        query("gm_de440.tpc",gm,i64::MAX),
+        json!({"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"geocalc://pck-constants"}}).to_string(),
+    ]);
+    assert_eq!(rows.len(), 10);
+    let result = |i: usize| &rows[i]["result"]["structuredContent"];
+    for (i, row) in rows.iter().enumerate().take(4).skip(1) {
+        assert_eq!(result(i)["evidence"]["certified"], false);
+        assert_eq!(result(i)["decimal_conversion"], "binary64NearestTiesEven");
+        let text: Value =
+            serde_json::from_str(row["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(&text, result(i));
+    }
+    assert_eq!(result(1)["source_sha256"], gm);
+    assert_eq!(result(1)["values"]["gm_km3_s2"], 403503.2356254802);
+    assert_eq!(
+        result(1)["binary64"]["gm_km3_s2"],
+        format!("{:016x}", 403503.2356254802_f64.to_bits())
+    );
+    assert_eq!(result(2)["source_sha256"], axes);
+    assert_eq!(
+        result(2)["values"]["radii_km"],
+        json!([3396.19, 3396.19, 3376.2])
+    );
+    assert_eq!(
+        result(3)["values"],
+        json!({"gm_found":false,"radii_found":false})
+    );
+    for row in &rows[4..=6] {
+        assert_eq!(row["result"]["isError"], true);
+        assert!(row["result"].get("structuredContent").is_none());
+    }
+    for row in &rows[7..=8] {
+        assert_eq!(row["error"]["code"], -32602);
+    }
+    assert!(rows[9]["result"]["contents"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("REVIEW-041"));
+    for row in &rows[1..=8] {
+        assert!(!row.to_string().contains("target/kernels/"));
+    }
+}
+
+#[test]
 fn mcp_web_catalog_excludes_local_probes_and_rejects_direct_calls() {
     let names = [
         "numerical_profiles",
         "dsk_ray_probe",
         "frame_transform_probe",
         "ck_pointing_probe",
+        "pck_constants_probe",
     ];
     let mut requests = vec![
         init(),
@@ -567,13 +628,18 @@ fn mcp_web_catalog_excludes_local_probes_and_rejects_direct_calls() {
         json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}).to_string(),
     ];
     for name in names {
-        requests.push(json!({"jsonrpc":"2.0","id":name,"method":"tools/call","params":{"name":name,"arguments":{}}}).to_string());
+        let arguments = if name == "pck_constants_probe" {
+            json!({"body":3,"pck":"target/kernels/gm_de440.tpc","expected_sha256":"924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140"})
+        } else {
+            json!({})
+        };
+        requests.push(json!({"jsonrpc":"2.0","id":name,"method":"tools/call","params":{"name":name,"arguments":arguments}}).to_string());
     }
     let web = run_in_mode(&requests, true);
     let local = run(&requests[..3]);
     let tools = web[1]["result"]["tools"].as_array().unwrap();
     let all = local[1]["result"]["tools"].as_array().unwrap();
-    assert_eq!(all.len(), 29);
+    assert_eq!(all.len(), 30);
     for name in names {
         assert!(all.iter().any(|t| t["name"] == name));
         assert!(!tools.iter().any(|t| t["name"] == name));
@@ -591,7 +657,7 @@ fn mcp_web_catalog_excludes_local_probes_and_rejects_direct_calls() {
             .count(),
         11
     );
-    assert_eq!(web.len(), 6);
+    assert_eq!(web.len(), 2 + names.len());
     for response in &web[2..] {
         assert_eq!(response["error"]["code"], -32602);
         assert_eq!(response["error"]["message"], "unknown tool");

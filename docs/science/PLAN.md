@@ -274,3 +274,10 @@ decisions in force.
 [REVIEW-038](REVIEW-038.md) tracks DAF and CK input checks, exact
 comparison of both entry points and independent integer bounds. The
 SCI-025 failure and all other operation decisions remain in force.
+
+### 2026-12-29 Text planetary constants
+
+[REVIEW-041](REVIEW-041.md) distinguishes the native pool and standalone
+decimal profiles. Check active assignments, exact body keys, error
+precedence, digest validation and integer distance controls before any
+host migration. All 24 operation decisions remain unchanged.

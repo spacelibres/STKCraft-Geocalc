@@ -6,6 +6,7 @@ const PROFILES: &str = "numerical_profiles";
 const RAY: &str = "dsk_ray_probe";
 const FRAME: &str = "frame_transform_probe";
 const CK: &str = "ck_pointing_probe";
+const PCK: &str = "pck_constants_probe";
 const POLICY: &str = "quaternion_policy";
 
 fn enabled() -> bool {
@@ -29,6 +30,11 @@ fn schema(name: &str) -> Option<(&'static str, Value)> {
             "Evaluate PXFORM and SXFORM with one FK and one text PCK at ET seconds past J2000.",
             json!({"fk":file,"pck":file,"from":file,"to":file,"epoch_et":number}),
         ),
+        PCK => (
+            "Read one independently pinned text PCK using the project decimal profile. Return positive GM in km^3/s^2 and three positive axes in km when present. See geocalc://pck-constants.",
+            json!({"pck":file,"body":{"type":"integer","minimum":i32::MIN,"maximum":i32::MAX},
+                "expected_sha256":{"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9A-Fa-f]{64}$"}}),
+        ),
         CK => (
             "Query CKGP or CKGPAV in J2000 using encoded ticks. Each call starts with independent search history. Checked quaternions by default. Explicit rescaled mode is a separate numerical policy. See geocalc://quaternion-scale and geocalc://ck-history.",
             json!({
@@ -43,7 +49,7 @@ fn schema(name: &str) -> Option<(&'static str, Value)> {
     Some(spec)
 }
 pub(super) fn definitions() -> impl Iterator<Item = Value> {
-    [PROFILES, RAY, FRAME, CK].into_iter().filter(|_| enabled()).filter_map(|name| {
+    [PROFILES, RAY, FRAME, CK, PCK].into_iter().filter(|_| enabled()).filter_map(|name| {
         let (description, properties) = schema(name)?;
         let required: Vec<_> = properties.as_object()?.keys()
             .filter(|key| key.as_str() != POLICY).collect();
@@ -83,6 +89,9 @@ pub(super) fn validate(name: &str, args: &Value) -> Option<Result<(), String>> {
                 .is_some(),
             "integer" => value.as_i64().and_then(|x| i32::try_from(x).ok()).is_some(),
             "boolean" => value.is_boolean(),
+            "string" if key == "expected_sha256" => value
+                .as_str()
+                .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())),
             "string" if key == POLICY => {
                 field["enum"].as_array().is_some_and(|v| v.contains(value))
             }
@@ -122,6 +131,52 @@ fn bits(value: &Value) -> Result<Value, String> {
         _ => Ok(value.clone()),
     }
 }
+fn constants(args: &Value) -> Result<Value, String> {
+    use crate::TextPck;
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let path = args["pck"].as_str().ok_or("missing pck")?;
+    let body = args["body"]
+        .as_i64()
+        .and_then(|v| i32::try_from(v).ok())
+        .ok_or("invalid body")?;
+    let pin = args["expected_sha256"].as_str().ok_or("missing digest")?;
+    let unreadable = "expected a readable regular PCK file";
+    if !std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() <= TextPck::MAX_BYTES as u64) {
+        return Err(unreadable.into());
+    }
+    let file = std::fs::File::open(path).map_err(|_| unreadable)?;
+    if !file.metadata().is_ok_and(|m| m.is_file()) {
+        return Err(unreadable.into());
+    }
+    let mut bytes = Vec::new();
+    file.take(TextPck::MAX_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| unreadable)?;
+    if bytes.len() > TextPck::MAX_BYTES {
+        return Err("PCK exceeds size limit".into());
+    }
+    let sha = format!("{:x}", Sha256::digest(&bytes));
+    if !sha.eq_ignore_ascii_case(pin) {
+        return Err("PCK digest mismatch".into());
+    }
+    let source = std::str::from_utf8(&bytes).map_err(|_| "PCK requires UTF-8")?;
+    let kernel = TextPck::parse_standalone(source).map_err(|e| e.to_string())?;
+    let gm = kernel.checked_gm(body).map_err(|e| e.to_string())?;
+    let radii = kernel.checked_radii(body).map_err(|e| e.to_string())?;
+    let mut data = json!({"gm_found":gm.is_some(),"radii_found":radii.is_some()});
+    if let Some(value) = gm {
+        data["gm_km3_s2"] = json!(value);
+    }
+    if let Some(value) = radii {
+        data["radii_km"] = json!(value);
+    }
+    Ok(
+        json!({"profiles":profiles(),"values":data,"binary64":bits(&data)?,
+        "source_sha256":sha,"body":body,"decimal_conversion":"binary64NearestTiesEven",
+        "evidence":{"resource":"geocalc://pck-constants","review":"REVIEW-041","certified":false}}),
+    )
+}
 pub(super) fn call(name: &str, args: &Value) -> Result<Value, String> {
     let string = |key: &str| args[key].as_str().unwrap();
     let num = |key: &str| args[key].as_f64().unwrap();
@@ -129,6 +184,7 @@ pub(super) fn call(name: &str, args: &Value) -> Result<Value, String> {
     let error = |e: crate::GeoError| e.to_string();
     let data = match name {
         PROFILES => return Ok(profiles()),
+        PCK => return constants(args),
         RAY => {
             let kernel = DskKernel::open(string("dsk")).map_err(error)?;
             let segment = kernel
