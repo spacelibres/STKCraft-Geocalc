@@ -21,6 +21,11 @@ follow the sibling stkcraft-geocalc-verification skill.
 
 ## Establish the kernel and time context
 
+For independent requests use `CkKernel::with_independent_queries()`.
+Keep the default shared history when replaying a native sequence. Record
+the choice. Selection and CK6 rates may depend on earlier calls. Consult
+`geocalc://ck-history` before comparing policies. Never silently retry.
+
 For CK snapshots, verify each original image independently. Pass the same
 bytes to `CkKernel::from_bytes` or the ordered list to `CkKernel::from_buffers`.
 Preserve priority, ticks, rates and the selected reference frame. Read

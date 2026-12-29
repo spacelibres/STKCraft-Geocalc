@@ -85,6 +85,12 @@ A type 13 singleton away from its epoch requires verified coverage via
 
 ## CK buffer checks
 
+Read `geocalc://ck-history` and run `cargo test --locked --test ck_history`.
+Use `CkKernel::with_independent_queries()` for first-call equivalence.
+Keep the original ordered controls. A change between the two policies
+must be reported separately from a discrepancy inside either policy.
+Check all eight CkHistory reports before citing the scoped results.
+
 Read `geocalc://ck-layout`. Run `cargo test --locked --test ck_buffers`
 and retain the original CK order and call sequence. Compare time, reference,
 rotation, optional rates and error outcomes. Reproduce the separate

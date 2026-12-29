@@ -2,6 +2,28 @@
 
 Use the generated API reference with cargo doc --open. The crate uses std and forbids unsafe Rust. It is not a no_std implementation.
 
+## CK search history
+
+`CkKernel` preserves native query history by default. Keep the original
+call sequence and file order when comparing archived native observations.
+For replayable single requests, select independent mode once after loading.
+
+```rust,no_run
+use stkcraft_geocalc::ck::CkKernel;
+let ck = CkKernel::open("tests/golden/ck6.bc")?
+    .with_checked_quaternions()
+    .with_independent_queries();
+let sample = ck.ckgpav(-760015, 201.0, 0.0, 1)?;
+# Ok::<(), stkcraft_geocalc::GeoError>(())
+```
+
+The example uses a synthetic file, encoded ticks and J2000 axes. A hit
+contains the selected tick and a reference-to-instrument rotation. Angular
+velocity is expressed in reference axes in rad/s. A miss returns `Ok(None)`.
+The independent reader shares immutable images and uses empty search state
+on each call. It leaves earlier native clones intact. This option is separate
+from quaternion handling. See [REVIEW-040](science/REVIEW-040.md).
+
 ## Geometric and apparent states
 
 ```rust,no_run

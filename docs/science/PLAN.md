@@ -203,6 +203,11 @@ and cargo test --locked --release --all-features --lib scalar_rounding_controls.
 
 ## Scientific verification program
 
+For SCI-023 endpoint replay and SCI-025 frame review, separate the ordered
+native history from the first-call control. [REVIEW-040](REVIEW-040.md)
+specifies the CK6 gap and overlapping type 1 witnesses, independent Rust
+queries and the scoped proof. Retain the existing operation status.
+
 Adopted 2026-12-22. The [project rules](../../AGENTS.md) apply to new
 algorithms and the existing backlog. Keep SCI-001 through SCI-023 as
 historical evidence. The [register](operations.csv) covers the 13 geometry
