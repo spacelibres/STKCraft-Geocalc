@@ -78,13 +78,13 @@ apply once this source version is published. Until then use a path dependency.
 The crate requires Rust 1.75 or newer and uses `std`. Other Cargo projects can depend directly on the library without Python, CSPICE or the web workspace. The independent Rust oracle checks live in a separate, unpublished package under `tools/reference/checks`.
 
 ```sh
-cargo add stkcraft-geocalc@=0.2.20
-cargo install stkcraft-geocalc --version 0.2.20 --locked --features mcp --bins
+cargo add stkcraft-geocalc@=0.2.21
+cargo install stkcraft-geocalc --version 0.2.21 --locked --features mcp --bins
 ```
 
 ```toml
 [dependencies]
-stkcraft-geocalc = "=0.2.20"
+stkcraft-geocalc = "=0.2.21"
 ```
 
 Use the versioned registry commands above once that package is available.
@@ -110,7 +110,7 @@ sets the linker mode in `.cargo/config.toml`. Cargo registry installation and
 downstream library projects must supply their own configuration:
 
 ```powershell
-cargo install stkcraft-geocalc --version 0.2.20 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
+cargo install stkcraft-geocalc --version 0.2.21 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
 ```
 
 See [the numerical profile](docs/NUMERICS.md#windows-runtime-profile) for library

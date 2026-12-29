@@ -3,6 +3,16 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.21] - 2026-12-29
+
+### Fixed
+
+- Include versioned release notes using one Cargo manifest pattern.
+  The previous package list omitted the 0.2.20 record. Compiling the
+  extracted crate now requires the note for its own package version.
+- Keep the 0.2.20 CK reader policies and scientific limits unchanged.
+  This packaging correction changes no numerical method or interface.
+
 ## [0.2.20] - 2026-12-29
 
 ### Added
