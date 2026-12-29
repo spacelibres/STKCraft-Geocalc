@@ -2,6 +2,26 @@
 
 Use the generated API reference with cargo doc --open. The crate uses std and forbids unsafe Rust. It is not a no_std implementation.
 
+## Text planetary constants
+
+`Pck::from_text` and text file loads require a completed assignment in
+an active data section. An intentionally empty pool uses `Pck::default()`.
+The incremental `Pck::furnsh` call still allows an inactive input. A native
+pool can preserve earlier assignments on a later error. Discard that pool
+if the operation requires atomic loading.
+
+For project replay, verify each file's digest independently, then pass
+the same UTF-8 text to `TextPck::parse_standalone`. Use the exact NAIF
+body ID with `checked_gm` (km³/s²) or `checked_radii` (km in source order).
+For each variable, walk sources from highest to lowest priority. Stop at
+the first value or error. Continue only on `Ok(None)`. A source with
+`+=` cannot be assigned to a single digest under this contract.
+
+The standalone reader converts decimal tokens with Rust binary64
+rounding. The native `Pck` API retains its separate numerical profile.
+Record which API ran. See [REVIEW-041](science/REVIEW-041.md) for the
+supported subset and independent comparisons.
+
 ## CK search history
 
 `CkKernel` preserves native query history by default. Keep the original

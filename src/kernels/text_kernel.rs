@@ -134,7 +134,41 @@ fn error(symbol: &'static str) -> GeoError {
 }
 
 fn token_text<'a>(line: &'a [u8], token: &Token) -> Result<&'a str, GeoError> {
-    std::str::from_utf8(&line[token.start..=token.end]).map_err(|_| error("SPICE(NONPRINTINGCHAR)"))
+    let bytes = line
+        .get(token.start..=token.end)
+        .ok_or_else(|| error("SPICE(BADVARASSIGN)"))?;
+    std::str::from_utf8(bytes).map_err(|_| error("SPICE(NONPRINTINGCHAR)"))
+}
+
+pub(crate) fn section(line: &str) -> Option<bool> {
+    match line.trim() {
+        "\\begindata" => Some(true),
+        "\\begintext" => Some(false),
+        _ => None,
+    }
+}
+
+/// Host replay uses one conversion of the original token. Do not substitute
+/// the rounded intermediate used by the native numerical profile.
+pub(super) fn decimal(raw: &str) -> Result<f64, GeoError> {
+    raw.replace(['D', 'd'], "E")
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite())
+        .ok_or_else(|| error("expected a finite decimal in text PCK"))
+}
+
+pub(super) fn standalone_pool(text: &str) -> Result<HashMap<String, Value>, GeoError> {
+    let mut pool = HashMap::new();
+    apply_records(text, &mut pool, &mut false, Mode::Standalone)?;
+    Ok(pool)
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Mode {
+    Native,
+    NativeSource,
+    Standalone,
 }
 
 /// Mutate in source order, retaining earlier assignments on a later error.
@@ -143,17 +177,63 @@ pub(crate) fn apply_assignments(
     data: &str,
     pool: &mut HashMap<String, Value>,
 ) -> Result<(), GeoError> {
-    apply_assignments_tracked(data, pool, &mut false)
+    apply_records(data, pool, &mut false, Mode::Native)
 }
 
 pub(crate) fn apply_assignments_tracked(
     data: &str,
     pool: &mut HashMap<String, Value>,
     surface_changed: &mut bool,
+    require_data: bool,
 ) -> Result<(), GeoError> {
+    let mode = if require_data {
+        Mode::NativeSource
+    } else {
+        Mode::Native
+    };
+    apply_records(data, pool, surface_changed, mode)
+}
+
+fn apply_records(
+    data: &str,
+    pool: &mut HashMap<String, Value>,
+    surface_changed: &mut bool,
+    mode: Mode,
+) -> Result<(), GeoError> {
+    let standalone = mode == Mode::Standalone;
+    let mut inside = !standalone;
     let mut active: Option<String> = None;
     let mut added = 0;
+    let mut count = 0usize;
+    let mut complete = false;
+    let mut record_bytes = 0usize;
     for original in data.lines() {
+        if standalone {
+            if let Some(next) = section(original) {
+                if active.is_some() {
+                    return Err(error("unfinished PCK assignment at section boundary"));
+                }
+                inside = next;
+                continue;
+            }
+            if !inside {
+                continue;
+            }
+            // Native text records are truncated at column 132. Standalone
+            // attribution must reject an ignored suffix, never hide it.
+            if original.len() > 132 || !original.is_ascii() {
+                return Err(error(
+                    "standalone PCK data requires ASCII lines up to 132 bytes",
+                ));
+            }
+            if active.is_none() {
+                record_bytes = 0;
+            }
+            record_bytes += original.len() + 1;
+            if record_bytes > 4096 {
+                return Err(error("standalone PCK assignment too long"));
+            }
+        }
         let line = &original.as_bytes()[..original.len().min(132)];
         let mut tokens = line_tokens(line);
         if tokens.is_empty() {
@@ -165,6 +245,14 @@ pub(crate) fn apply_assignments_tracked(
                 return Err(error("SPICE(BADVARASSIGN)"));
             }
             let name = token_text(line, &tokens[0])?.to_string();
+            if standalone {
+                if tokens[0].kind != Kind::Number || tokens[1].kind != Kind::Replace {
+                    return Err(error("standalone PCK requires a direct assignment"));
+                }
+                if pool.len() >= 26_003 && !pool.contains_key(&name) {
+                    return Err(error("too many standalone PCK variables"));
+                }
+            }
             if !name.bytes().all(|c| (32..=126).contains(&c)) {
                 return Err(error("SPICE(NONPRINTINGCHAR)"));
             }
@@ -188,6 +276,9 @@ pub(crate) fn apply_assignments_tracked(
             }
             index = if tokens[2].kind == Kind::Left { 3 } else { 2 };
             if index == 2 {
+                if standalone && tokens.len() != 3 {
+                    return Err(error("standalone PCK scalar has trailing input"));
+                }
                 tokens.push(Token {
                     kind: Kind::Right,
                     start: 0,
@@ -197,7 +288,10 @@ pub(crate) fn apply_assignments_tracked(
             active = Some(name);
             added = 0;
         }
-        let name = active.as_ref().unwrap().clone();
+        let name = active
+            .as_ref()
+            .ok_or_else(|| error("SPICE(BADVARASSIGN)"))?
+            .clone();
         let result = (|| {
             while index < tokens.len() && tokens[index].kind != Kind::Right {
                 let token = &tokens[index];
@@ -219,7 +313,19 @@ pub(crate) fn apply_assignments_tracked(
                     return Err(error("SPICE(TYPEMISMATCH)"));
                 }
                 let raw = token_text(line, token)?;
+                if standalone {
+                    count += 1;
+                    if count > 400_000 {
+                        return Err(error("too many standalone PCK values"));
+                    }
+                }
                 let item = if character {
+                    if standalone
+                        && (!raw.ends_with('\'')
+                            || raw.bytes().filter(|c| *c == b'\'').count() % 2 != 0)
+                    {
+                        return Err(error("unterminated PCK string"));
+                    }
                     if raw.len() < 3 {
                         return Err(error("SPICE(TYPEMISMATCH)"));
                     }
@@ -235,7 +341,9 @@ pub(crate) fn apply_assignments_tracked(
                     if raw == "@" {
                         return Err(error("SPICE(BADTIMESPEC)"));
                     }
-                    if raw.starts_with('@') {
+                    if standalone {
+                        decimal(raw)?;
+                    } else if raw.starts_with('@') {
                         // Keep the original token: consumers resolve it through
                         // Time directly, without decimal formatting/reparsing.
                         parse_f64(raw)?;
@@ -257,6 +365,9 @@ pub(crate) fn apply_assignments_tracked(
             if index < tokens.len() && added == 0 {
                 return Err(error("SPICE(BADVARASSIGN)"));
             }
+            if standalone && index < tokens.len() && index + 1 != tokens.len() {
+                return Err(error("standalone PCK list has trailing input"));
+            }
             Ok(())
         })();
         if let Err(error) = result {
@@ -264,7 +375,18 @@ pub(crate) fn apply_assignments_tracked(
             return Err(error);
         }
         if index < tokens.len() {
+            complete = true;
             active = None;
+        }
+    }
+    // Check the current source, since a nonempty pool can come from other
+    // files. Native incremental calls deliberately keep partial updates.
+    if mode != Mode::Native {
+        if active.is_some() {
+            return Err(error("unfinished text PCK assignment"));
+        }
+        if !complete {
+            return Err(error("no active assignments in a \\begindata block"));
         }
     }
     Ok(())

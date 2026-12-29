@@ -29,6 +29,7 @@ fn families() -> BTreeSet<String> {
                 | "dsk_ray_probe"
                 | "frame_transform_probe"
                 | "ck_pointing_probe"
+                | "pck_constants_probe"
         ) {
             assert!(names.insert(name.to_owned()), "duplicate tool {name}");
         }

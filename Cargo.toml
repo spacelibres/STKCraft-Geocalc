@@ -1,6 +1,6 @@
 [package]
 name = "stkcraft-geocalc"
-version = "0.2.21"
+version = "0.2.22"
 edition = "2021"
 rust-version = "1.75"
 authors = ["STKCraft"]
@@ -19,11 +19,12 @@ categories = ["science"]
 libm = { version = "=0.2.16", default-features = false }
 stkcraft-time = "0.2.0"
 serde_json = { version = "1", optional = true, features = ["float_roundtrip"] }
+sha2 = { version = "=0.10.9", optional = true }
 
 [features]
 default = []
 wgc-glibc-rotation = []
-mcp = ["dep:serde_json"]
+mcp = ["dep:serde_json", "dep:sha2"]
 reference-tools = []
 
 [lints.rust]

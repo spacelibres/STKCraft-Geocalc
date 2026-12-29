@@ -1966,9 +1966,8 @@ pub(crate) fn extract_data_blocks(text: &str) -> String {
     let mut inside = false;
 
     for line in text.lines() {
-        match line.trim() {
-            "\\begindata" => inside = true,
-            "\\begintext" => inside = false,
+        match crate::kernels::text_kernel::section(line) {
+            Some(next) => inside = next,
             _ if inside => {
                 output.push_str(line);
                 output.push('\n');

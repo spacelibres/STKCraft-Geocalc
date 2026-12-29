@@ -233,7 +233,13 @@ fn native_surface_name_malformed_pool_cases() {
                 "dup_code"=>"NAIF_SURFACE_NAME=( 'A' 'B' )\nNAIF_SURFACE_CODE=( 1 1 )\nNAIF_SURFACE_BODY=( 301 301 )",
                 other=>panic!("unexpected native case {other}"),
             };
-            pool = Pck::from_text(&format!("KPL/FK\n\\begindata\n{data}\n\\begintext\n")).unwrap();
+            let source = format!("KPL/FK\n\\begindata\n{data}\n\\begintext\n");
+            pool = if f[0] == "none" {
+                assert!(Pck::from_text(&source).is_err());
+                Pck::default()
+            } else {
+                Pck::from_text(&source).unwrap()
+            };
             resolver = SurfaceNameResolver::new();
             previous = f[0];
         }

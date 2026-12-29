@@ -145,6 +145,7 @@ pub use gf_constraints::{
     apply_scalar_constraint, postprocess_windows, window_durations, DurationUnits,
     IntervalAdjustment, IntervalFiltering, ScalarDomain, WindowDuration, WindowPostprocessing,
 };
+pub use kernels::pck_constants::TextPck;
 pub use location::{
     express, point_state, state_between, state_between_in, topocentric_rotation, Endpoint,
     FrameLocus, LocationCoordinates, OutputFrame, PointLocation,

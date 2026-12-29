@@ -90,7 +90,7 @@ impl Pck {
         } else {
             let text = String::from_utf8(bytes)
                 .map_err(|_| GeoError::BadDaf("PCK text is not valid UTF-8"))?;
-            self.furnsh(&text)
+            self.merge_text(&text, true)
         }
     }
 
@@ -108,21 +108,27 @@ impl Pck {
         Ok(None)
     }
 
-    /// Parses a text PCK from memory.
+    /// Parses a text PCK from memory. A fresh text kernel must define at
+    /// least one active assignment. Use [Pck::default] for an empty pool.
     pub fn from_text(text: &str) -> Result<Self, GeoError> {
         let mut pck = Self::default();
-        pck.furnsh(text)?;
+        pck.merge_text(text, true)?;
         Ok(pck)
     }
 
     /// Merges the assignments of another text PCK into this one.
     pub fn furnsh(&mut self, text: &str) -> Result<(), GeoError> {
+        self.merge_text(text, false)
+    }
+
+    fn merge_text(&mut self, text: &str, require_data: bool) -> Result<(), GeoError> {
         let data = extract_data_blocks(text);
         let mut surface_changed = false;
         let parse_result = crate::kernels::text_kernel::apply_assignments_tracked(
             &data,
             &mut self.pool,
             &mut surface_changed,
+            require_data,
         );
         if surface_changed {
             static REVISION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);

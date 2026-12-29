@@ -3,6 +3,26 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.22] - 2026-12-29
+
+### Fixed
+
+- Reject missing or incomplete data in `Pck::from_text` and text file
+  loads. Inputs that no longer succeed include
+  missing or empty data sections (issue #1). Use `Pck::default` for an
+  intentionally empty pool. Native numeric conversion and incremental
+  updates keep their compatibility behavior.
+
+### Added
+
+- `TextPck::parse_standalone`, `checked_gm` and `checked_radii` expose
+  the project replay subset with direct decimal conversion. Preserve
+  native `Pck` results separately. Do not mix these profiles in replay.
+- The optional local `pck_constants_probe` requires a file digest and
+  returns units, source, profile and exact bits. Web calls are disabled.
+  See REVIEW-041 for the limited formal results, observed conversion
+  differences and open correspondence work. SCI-025 remains FAIL.
+
 ## [0.2.21] - 2026-12-29
 
 ### Fixed
