@@ -5,6 +5,10 @@ description: Configure, run, test, or use the optional STKCraft-Geocalc stdio MC
 
 # STKCraft Geocalc MCP
 
+State columns exposed by the compatibility tools keep N0067 semantics.
+At negative Z do not label the signed Z velocity as an outward speed.
+The opt-in derivative API in REVIEW-043 is a Rust library call only.
+
 Use `pck_constants_probe` only in local mode. Supply an approved `pck` path, `expected_sha256` from an independent record and an integer `body`. Check the digest, decimal conversion, presence flags and `binary64`. Missing fields stay absent. Stop on errors and read `geocalc://pck-constants` before interpreting the result.
 
 For the same file digest and body, compare the ordered `token_sha256` arrays before comparing `binary64`. Require `evidence.token_review` for the extended scope. Never infer a proof from the hash. The probe does not run Lean.

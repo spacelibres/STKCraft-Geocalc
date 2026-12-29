@@ -179,6 +179,10 @@ Every tool also requires kernels. Tables below are generated from the actual too
 
 ### `state_vector`
 
+Speed is unsigned. For the negative-axis distinction between Z velocity
+and range rate see [REVIEW-043](science/REVIEW-043.md). The opt-in
+`state_columns_with_axial_derivatives` function is Rust-only.
+
 | Argument | JSON type | Required or default |
 | --- | --- | --- |
 | `correction` | string | `"NONE"` |

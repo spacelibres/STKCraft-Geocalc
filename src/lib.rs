@@ -172,7 +172,8 @@ pub use pointing::{
 pub use separation::{angular_separation_directions, DirectionSeparation, SeparationDirection};
 pub use spk::{Aberration, CorrectedState, FrameSource, SpkKernel, SpkSegment, State};
 pub use state_rep::{
-    state_columns, state_columns_with_pck, time_at_target, StateColumns, StateRepresentation,
+    state_columns, state_columns_with_axial_derivatives, state_columns_with_pck, time_at_target,
+    StateColumns, StateRepresentation,
 };
 pub use surface::{
     illumination_angles, illumination_geometry, illumination_geometry_in,

@@ -265,6 +265,10 @@ pub fn time_at_target(date: f64, light_time: f64, abcorr: Aberration) -> f64 {
 /// for the Earth, Moon, and Sun, and positive west otherwise. Use
 /// [`state_columns_with_pck`] to derive the direction from the body's
 /// prime-meridian rate instead.
+///
+/// For positions and velocities on the negative Z axis, the N0067
+/// compatibility columns report signed Z velocity even for radius or
+/// altitude. Use [`state_columns_with_axial_derivatives`] for derivatives.
 pub fn state_columns(
     date: f64,
     state: State,
@@ -276,6 +280,80 @@ pub fn state_columns(
 ) -> Result<StateColumns, GeoError> {
     let east = crate::coords::planetographic_east_positive(body, None);
     build(date, state, representation, light_time, abcorr, radii, east)
+}
+
+/// As [`state_columns`], with the derivative of |Z| for axial radius
+/// and polar altitude. The common orthogonal frame and time scale are
+/// those of the input state. This does not change longitude conventions
+/// at a pole or make a transverse polar velocity differentiable.
+///
+/// For x=y=vx=vy=0 and z<0, the radial rate is -vz. Rectangular and
+/// cylindrical Z are signed coordinates and keep vz. The original
+/// functions retain the archived NAIF N0067 column convention. This
+/// variant rejects nonfinite inputs and unrepresentable output. Axial
+/// planetodetic and planetographic altitude rates require a point on
+/// or outside the ellipsoid. Interior points return [`GeoError::BadSearch`].
+pub fn state_columns_with_axial_derivatives(
+    date: f64,
+    state: State,
+    representation: StateRepresentation,
+    light_time: f64,
+    abcorr: Aberration,
+    radii: Option<[f64; 3]>,
+    body: i32,
+) -> Result<StateColumns, GeoError> {
+    if ![date, light_time]
+        .into_iter()
+        .chain(state.position)
+        .chain(state.velocity)
+        .chain(radii.into_iter().flatten())
+        .all(f64::is_finite)
+    {
+        return Err(GeoError::BadSearch("nonfinite state column input"));
+    }
+    let mut columns = state_columns(date, state, representation, light_time, abcorr, radii, body)?;
+    let [x, y, z] = state.position;
+    if x == 0.0
+        && y == 0.0
+        && matches!(
+            representation,
+            StateRepresentation::Planetodetic | StateRepresentation::Planetographic
+        )
+    {
+        // An interior axial point can be closest to a ring on a prolate
+        // ellipsoid. Check both the supplied pole and the signed height
+        // from the solver, which reconstructs the pole from flattening.
+        let [_, _, polar] = radii.ok_or(GeoError::BadSearch("body radii required"))?;
+        if z.abs() < polar || columns.coordinates[2] < 0.0 {
+            return Err(GeoError::BadSearch(
+                "axial altitude rate requires a surface or exterior point",
+            ));
+        }
+    }
+    if x == 0.0
+        && y == 0.0
+        && z < 0.0
+        && matches!(
+            representation,
+            StateRepresentation::RightAscensionDeclination
+                | StateRepresentation::Latitudinal
+                | StateRepresentation::Spherical
+                | StateRepresentation::Planetodetic
+                | StateRepresentation::Planetographic
+        )
+    {
+        columns.rates[2] = -state.velocity[2];
+    }
+    if !columns
+        .coordinates
+        .into_iter()
+        .chain(columns.rates)
+        .chain([columns.time_at_target, columns.speed, columns.distance])
+        .all(f64::is_finite)
+    {
+        return Err(GeoError::BadSearch("unrepresentable state columns"));
+    }
+    Ok(columns)
 }
 
 /// Converts a state into the WebGeocalc column set, taking the body radii
@@ -394,6 +472,8 @@ fn exact_coordinates_and_rates(
         let rates = if representation == StateRepresentation::Cylindrical {
             [0.0, velocity[2], 0.0]
         } else {
+            // Preserve the N0067 rows in state_columns_exact.csv even
+            // on negative Z. The derivative profile is explicit above.
             [0.0, 0.0, velocity[2]]
         };
         return Ok((coordinates, rates));

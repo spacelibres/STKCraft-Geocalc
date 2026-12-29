@@ -5,6 +5,14 @@ description: Verify STKCraft GeoCalc numerical reproducibility with Rust, MCP an
 
 # GeoCalc precision checks
 
+For geometric state columns, replay REVIEW-043 with both signs of Z
+and velocity. A negative Z reverses the radial rate in
+`state_columns_with_axial_derivatives`, never the signed cylindrical Z
+velocity. Preserve all 58 N0067 compatibility rows in the default API.
+Keep undefined polar longitudes separate from coordinate conventions.
+Check both polar boundaries. Require interior axial heights to fail in
+the derivative profile even when the signed Z velocity is positive.
+
 For text PCK replay, read `geocalc://pck-constants` and REVIEW-041. Compare `pck_constants_probe` against the same decimal profile, file digest and signed body ID. Check `gm_km3_s2` and `radii_km` bitwise. Keep native and standalone records separate. Never turn a measured gap into a tolerance.
 
 For REVIEW-042 use all final GM and RADII fields, including large signed IDs. Compare source and token digests, arrays and conversion words before physical acceptance. Preserve zero rejections and report any missing evidence.
