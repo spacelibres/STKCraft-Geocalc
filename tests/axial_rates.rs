@@ -130,6 +130,48 @@ fn compatibility_and_derivative_conventions_are_explicit() {
 }
 
 #[test]
+fn axial_altitude_requires_a_surface_or_exterior_point() {
+    for shape in [[2.0, 2.0, 4.0], [4.0, 4.0, 2.0], [4.0; 3]] {
+        let c = shape[2];
+        for sign in [-1.0, 1.0] {
+            for rep in [Rep::Planetodetic, Rep::Planetographic] {
+                let state = |radius| State {
+                    position: [0., -0., sign * radius],
+                    velocity: [0., 0., 1.],
+                };
+                let columns = |r, choice| {
+                    state_columns_with_axial_derivatives(
+                        0.,
+                        state(r),
+                        choice,
+                        0.,
+                        Aberration::None,
+                        Some(shape),
+                        399,
+                    )
+                };
+                let raw = state_columns(0., state(1.), rep, 0., Aberration::None, Some(shape), 399)
+                    .unwrap();
+                assert!(raw.coordinates[2] < 0.);
+                assert_eq!(raw.rates[2], 1.);
+                let interior = columns(1., rep);
+                assert!(
+                    matches!(interior, Err(stkcraft_geocalc::GeoError::BadSearch(_))),
+                    "{rep:?} shape={shape:?} sign={sign} returned {interior:?}"
+                );
+                // The radius of a nonzero vector has no ellipsoid restriction.
+                assert_eq!(columns(1., Rep::Spherical).unwrap().rates[2], sign);
+                for radius in [c, c + 1.] {
+                    let got = columns(radius, rep).unwrap();
+                    assert_eq!(got.coordinates[2], radius - c);
+                    assert_eq!(got.rates[2], sign);
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn transverse_motion_still_has_no_axial_longitude_rate() {
     for z in [-8.0, 0., 8.] {
         let state = State {

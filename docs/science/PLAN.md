@@ -293,4 +293,6 @@ Keep all operation decisions unchanged.
 
 [REVIEW-043](REVIEW-043.md) records the negative-axis sign discrepancy,
 the opt-in derivative profile, independent controls and the limits of the Lean
-claim. SCI-027 and all dependent operation decisions remain unchanged.
+claim. Replay its interior prolate counterexample and both polar boundaries
+before using axial height derivatives. SCI-027 and all dependent operation
+decisions remain unchanged.

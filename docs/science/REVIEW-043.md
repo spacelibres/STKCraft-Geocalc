@@ -1,6 +1,6 @@
 # SCI-027 · Signed polar rates · REVIEW-043
 
-GeoCalc 0.2.24 · 2026-12-30 · baseline 75281c37ccbb4ba7d0768c25f8be2b7d664b4539.
+GeoCalc 0.2.24–0.2.25 · 2026-12-30 · baseline 75281c37ccbb4ba7d0768c25f8be2b7d664b4539.
 Scope is the axial output of state_vector in [the register](operations.csv)
 and clients of state_columns and state_columns_with_pck. No search, input
 kernel, light-time or attitude model change. Implementation is in this
@@ -15,8 +15,8 @@ specifies the regular Jacobian. The pole is a separate one-dimensional
 calculation. In one Cartesian basis with x=y=vx=vy=0, z nonzero, the
 range is |z| and the exterior polar height is |z| minus the fixed polar
 radius. Their derivative is sign(z) times vz. Units are km and km/s in
-the supplied time convention. Exclude the origin and ambiguous interior
-geodetic coordinates. Axial longitude is a convention.
+the supplied time convention. Exclude the origin. Axial ellipsoidal
+height requires a surface or exterior state. Axial longitude is a convention.
 
 ## L2 · Scoped theorem evidence
 
@@ -43,7 +43,11 @@ azimuth/elevation. Cylindrical output retains signed Z speed in column 2.
 For RA/Dec, latitudinal, spherical and both ellipsoid forms, only the
 opt-in profile negates vz in the third rate column for negative axial z.
 This is the derivative for range or an altitude expressed as |z| minus a
-constant, without claiming uniqueness of an interior geodetic inverse.
+constant. Since 0.2.25, both axial ellipsoid forms require |z| ≥ c, where
+c is the supplied polar radius, and nonnegative computed signed height.
+The latter check covers the solver's reconstruction of c from flattening.
+This conservative domain applies on both half-axes, even when a particular
+interior point could be assigned a unique normal. Only height uses this guard.
 Non-axial Jacobians and ordering are unchanged. Independent review OPEN.
 
 ## L4 · Conditioning
@@ -78,18 +82,28 @@ The reference states are inside the ellipsoid. The final compatibility
 path passed all 58 rows bit for bit. No raw captures or expectations
 were edited. Live WGC comparison remains OPEN.
 
+The [review counterexample](https://github.com/spacelibres/STKCraft-Geocalc/pull/11#discussion_r5090821271)
+uses [2,2,4] km, z = −1 km and vz = 1 km/s. Parametrize the surface
+by its Z coordinate u in [−4,4]. The squared distance to the axial
+point is 4 − u²/4 + (u − z)². Near z = −1 the minimizer u = 4z/3
+lies inside that interval. The closest points form a ring, and signed
+height is −√(4 − z²/3). Its derivative at this state is −1/√33 km/s.
+Commit 0275f47 returned −1 km/s at height −1.9148542155126762 km.
+This invalidates the interior height branch of the 0.2.24 profile.
+The new guard excludes the case. No interior derivative is implemented.
+
 ## L6 · Engineering
 
 Run `cargo test --locked --all-features --test axial_rates` on
 x86_64-pc-windows-msvc with the repository static CRT configuration.
-Rust 1.99.1, Cargo.lock SHA-256
+For 0.2.24, Rust 1.99.1, Cargo.lock SHA-256
 94dfb5cd09535c3ea2a4dec0ffcaa4132370033aca020afdb2e0a0a47169a2bd.
 Three tests cover seven representations, zero range, transverse states,
 signed zero, subnormal velocities, nonfinite and unrepresentable output.
 The RA/Dec assertion failed before the change. Recheck other platforms
 and reference controls before acceptance. OPEN.
 
-The final Windows all-feature run with test opt-level 2 and debug 0
+The 0.2.24 Windows all-feature run with test opt-level 2 and debug 0
 passed all 417 tests, including all 124 integration targets. The local
 axial test executable SHA-256 was
 0afe478fda68283940d5cd91fce1967e5b21088deae3bf681779dc1eef796ea7.
@@ -97,6 +111,24 @@ The standard debug profile also passed the three axial tests, the
 58-row compatibility comparison and all 17 MCP stdio tests. The MCP
 test first caught stale web version metadata. Rust 1.75 checking,
 Clippy and rustdoc passed. No claim about other platform binaries.
+
+In 0.2.25 the fourth axial test failed before the guard and passed
+afterwards. It covers interior, surface and exterior points at both
+poles for prolate, oblate and spherical shapes, two height
+representations, a spherical range control and the legacy rate.
+The Windows Cargo.lock SHA-256 is
+992275cbb2381cbeeb5e91185d5de8614efabe4e7188bb83f2cecf7ee318ef2e.
+The optimized axial test binary SHA-256 is
+4556afbbfbd4416c5933ec6ce757a1d5b7bb6b345ce233326c4d979beb939493.
+The standard debug profile passed four axial tests, 17 MCP tests and
+the archived 58-row comparison. A separate Rust caller checked 960
+synthetic states and representations with ET 0, NONE, zero light time
+and body code 499 for the direction convention. Vary each of a and c
+over {0.5, 2, 4, 16} km with b = a, both Z signs, vz in {−1, 0, 1}
+km/s, both height forms, and |z| in {c/2, nextDown(c), c, nextUp(c), 2c}.
+For every case the legacy third rate kept the bits of vz. The derivative
+call rejected the two interior radii and preserved the coordinate bits
+and expected rate sign for the remaining three, including signed zero.
 
 ## L7 · AI reporting
 

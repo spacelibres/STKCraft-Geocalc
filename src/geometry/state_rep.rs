@@ -290,7 +290,9 @@ pub fn state_columns(
 /// For x=y=vx=vy=0 and z<0, the radial rate is -vz. Rectangular and
 /// cylindrical Z are signed coordinates and keep vz. The original
 /// functions retain the archived NAIF N0067 column convention. This
-/// variant rejects nonfinite inputs and unrepresentable output.
+/// variant rejects nonfinite inputs and unrepresentable output. Axial
+/// planetodetic and planetographic altitude rates require a point on
+/// or outside the ellipsoid. Interior points return [`GeoError::BadSearch`].
 pub fn state_columns_with_axial_derivatives(
     date: f64,
     state: State,
@@ -311,6 +313,23 @@ pub fn state_columns_with_axial_derivatives(
     }
     let mut columns = state_columns(date, state, representation, light_time, abcorr, radii, body)?;
     let [x, y, z] = state.position;
+    if x == 0.0
+        && y == 0.0
+        && matches!(
+            representation,
+            StateRepresentation::Planetodetic | StateRepresentation::Planetographic
+        )
+    {
+        // An interior axial point can be closest to a ring on a prolate
+        // ellipsoid. Check both the supplied pole and the signed height
+        // from the solver, which reconstructs the pole from flattening.
+        let [_, _, polar] = radii.ok_or(GeoError::BadSearch("body radii required"))?;
+        if z.abs() < polar || columns.coordinates[2] < 0.0 {
+            return Err(GeoError::BadSearch(
+                "axial altitude rate requires a surface or exterior point",
+            ));
+        }
+    }
     if x == 0.0
         && y == 0.0
         && z < 0.0

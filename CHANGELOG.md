@@ -3,6 +3,18 @@
 All notable changes are recorded in English using [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Versions 0.1.2 through 0.1.5 below describe verified local checkpoints before Git initialization; they were not separately published releases.
 
+## [0.2.25] - 2026-12-30
+
+### Fixed
+
+- Restrict axial planetodetic and planetographic altitude derivatives
+  to the surface and exterior in state_columns_with_axial_derivatives.
+  An interior point on a prolate ellipsoid can have a whole ring of
+  nearest points. The opt-in call now returns GeoError::BadSearch for
+  interior axial heights on both Z half-axes. The N0067 compatibility
+  columns, vector range and signed Z rates are unchanged.
+  See [REVIEW-043](docs/science/REVIEW-043.md). SCI-025 remains FAIL.
+
 ## [0.2.24] - 2026-12-30
 
 ### Added
