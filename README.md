@@ -62,16 +62,23 @@ Complete WebGeocalc
 option-level conformance remains open; see the gap register above.
 Use the [verification skill](.agents/skills/stkcraft-geocalc-verification/SKILL.md) with the [four Rust MCP probes](docs/MCP.md#read-only-rust-probes) to inspect profiles, DSK intersections, frame transforms and CK pointing.
 
+For CK pointing, use `with_checked_quaternions()` to reject unsafe
+squared norms. Select `with_rescaled_quaternions()` explicitly to recover
+finite rotations at extreme scales. Retain the original kernel, frame,
+clock and policy. The new mode never retries a failed query automatically.
+See [the quaternion review](docs/science/REVIEW-039.md) for the known
+native failures and the limits of the seven real-arithmetic proofs.
+
 The crate requires Rust 1.75 or newer and uses `std`. Other Cargo projects can depend directly on the library without Python, CSPICE or the web workspace. The independent Rust oracle checks live in a separate, unpublished package under `tools/reference/checks`.
 
 ```sh
-cargo add stkcraft-geocalc@=0.2.18
-cargo install stkcraft-geocalc --version 0.2.18 --locked --features mcp --bins
+cargo add stkcraft-geocalc@=0.2.19
+cargo install stkcraft-geocalc --version 0.2.19 --locked --features mcp --bins
 ```
 
 ```toml
 [dependencies]
-stkcraft-geocalc = "=0.2.18"
+stkcraft-geocalc = "=0.2.19"
 ```
 
 Use the versioned registry commands above once that package is available.
@@ -97,7 +104,7 @@ sets the linker mode in `.cargo/config.toml`. Cargo registry installation and
 downstream library projects must supply their own configuration:
 
 ```powershell
-cargo install stkcraft-geocalc --version 0.2.18 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
+cargo install stkcraft-geocalc --version 0.2.19 --locked --features mcp --bins --config 'target.x86_64-pc-windows-msvc.rustflags=["-C","target-feature=+crt-static"]'
 ```
 
 See [the numerical profile](docs/NUMERICS.md#windows-runtime-profile) for library

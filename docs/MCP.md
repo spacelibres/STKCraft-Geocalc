@@ -55,6 +55,15 @@ Unknown resources return -32602. The CK probe enables the conservative
 quaternion checks documented in the review. A rejected record is an
 execution error, distinct from a coverage miss.
 
+Read `geocalc://quaternion-scale` for the SCI-025 comparison and proof
+boundaries. The local CK probe accepts an optional `quaternion_policy`
+of `checked` or `rescaled`. Omitting it preserves checked behavior and
+the original response shape. An explicit selection adds the policy and
+evidence scope beside the values and binary64 fields. Never retry a
+failed checked request with another policy unless the caller chooses it.
+The comparison policy that permits unchecked native results remains
+unavailable over MCP.
+
 ## Read-only Rust probes
 
 Web mode (STKCRAFT_WEB_FULL_OUTPUT=1) hides all four probes and rejects

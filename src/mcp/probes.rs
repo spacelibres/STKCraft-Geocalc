@@ -6,6 +6,7 @@ const PROFILES: &str = "numerical_profiles";
 const RAY: &str = "dsk_ray_probe";
 const FRAME: &str = "frame_transform_probe";
 const CK: &str = "ck_pointing_probe";
+const POLICY: &str = "quaternion_policy";
 
 fn enabled() -> bool {
     std::env::var("STKCRAFT_WEB_FULL_OUTPUT").as_deref() != Ok("1")
@@ -29,11 +30,12 @@ fn schema(name: &str) -> Option<(&'static str, Value)> {
             json!({"fk":file,"pck":file,"from":file,"to":file,"epoch_et":number}),
         ),
         CK => (
-            "Query CKGP or CKGPAV in J2000. Supply encoded spacecraft ticks and explicit tolerance in ticks.",
+            "Query CKGP or CKGPAV in J2000 using encoded ticks. Checked quaternions by default. Explicit rescaled mode is a separate numerical policy. See geocalc://quaternion-scale.",
             json!({
                 "ck":file,"instrument":{"type":"integer","minimum":i32::MIN,"maximum":i32::MAX},
                 "ticks":number,"tolerance_ticks":{"type":"number","minimum":0},
-                "angular_velocity":{"type":"boolean"}
+                "angular_velocity":{"type":"boolean"},
+                "quaternion_policy":{"type":"string","enum":["checked","rescaled"],"default":"checked"}
             }),
         ),
         _ => return None,
@@ -41,15 +43,16 @@ fn schema(name: &str) -> Option<(&'static str, Value)> {
     Some(spec)
 }
 pub(super) fn definitions() -> impl Iterator<Item = Value> {
-    [PROFILES, RAY, FRAME, CK].into_iter().filter(|_|enabled()).map(|name| {
-        let (description, properties) = schema(name).unwrap();
-        let required: Vec<_> = properties.as_object().unwrap().keys().collect();
-        json!({
+    [PROFILES, RAY, FRAME, CK].into_iter().filter(|_| enabled()).filter_map(|name| {
+        let (description, properties) = schema(name)?;
+        let required: Vec<_> = properties.as_object()?.keys()
+            .filter(|key| key.as_str() != POLICY).collect();
+        Some(json!({
             "name":name,"description":description,
             "inputSchema":{"type":"object","properties":properties,"required":required,"additionalProperties":false},
             "annotations":{"readOnlyHint":true,"destructiveHint":false,"openWorldHint":false}
-        })
- })
+        }))
+    })
 }
 
 pub(super) fn validate(name: &str, args: &Value) -> Option<Result<(), String>> {
@@ -61,11 +64,14 @@ pub(super) fn validate(name: &str, args: &Value) -> Option<Result<(), String>> {
     let Some(object) = args.as_object() else {
         return Some(Err("arguments must be an object".into()));
     };
-    if object.len() != fields.len() {
+    if object.keys().any(|key| !fields.contains_key(key)) {
         return Some(Err("supply exactly the advertised arguments".into()));
     }
     let finite = |v: &Value| v.as_f64().is_some_and(f64::is_finite);
     for (key, field) in fields {
+        if key == POLICY && !object.contains_key(key) {
+            continue;
+        }
         let value = &args[key];
         let valid = match field["type"].as_str().unwrap() {
             "number" => {
@@ -77,6 +83,9 @@ pub(super) fn validate(name: &str, args: &Value) -> Option<Result<(), String>> {
                 .is_some(),
             "integer" => value.as_i64().and_then(|x| i32::try_from(x).ok()).is_some(),
             "boolean" => value.is_boolean(),
+            "string" if key == POLICY => {
+                field["enum"].as_array().is_some_and(|v| v.contains(value))
+            }
             "string" => value
                 .as_str()
                 .is_some_and(|s| !s.trim().is_empty() && !s.contains(['\0', '\n', '\r'])),
@@ -153,9 +162,13 @@ pub(super) fn call(name: &str, args: &Value) -> Result<Value, String> {
             json!({"pxform":px,"sxform":sx})
         }
         CK => {
-            let k = CkKernel::open(string("ck"))
-                .map_err(error)?
-                .with_checked_quaternions();
+            let kernel = CkKernel::open(string("ck")).map_err(error)?;
+            let k = match args.get(POLICY) {
+                None => kernel.with_checked_quaternions(),
+                Some(p) if p == "checked" => kernel.with_checked_quaternions(),
+                Some(p) if p == "rescaled" => kernel.with_rescaled_quaternions(),
+                _ => return Err("invalid quaternion policy".into()),
+            };
             let id = args["instrument"].as_i64().unwrap() as i32;
             let (tick, tol) = (num("ticks"), num("tolerance_ticks"));
             let av = args["angular_velocity"].as_bool().unwrap();
@@ -179,5 +192,11 @@ pub(super) fn call(name: &str, args: &Value) -> Result<Value, String> {
         }
         _ => return Err("unknown probe".into()),
     };
-    Ok(json!({"profiles":profiles(),"values":data,"binary64":bits(&data)?}))
+    let mut response = json!({"profiles":profiles(),"values":data,"binary64":bits(&data)?});
+    if name == CK && args.get(POLICY).is_some() {
+        response[POLICY] = args[POLICY].clone();
+        response["evidence"] = json!({"resource":"geocalc://quaternion-scale",
+            "operation":"SCI-025","certified":false});
+    }
+    Ok(response)
 }

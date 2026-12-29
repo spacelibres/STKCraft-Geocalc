@@ -1847,55 +1847,13 @@ pub(crate) fn rot3_trig(angle: f64) -> (f64, f64) {
 /// Rotation matrix of a quaternion `(q0, q1, q2, q3)`, scalar part first.
 fn quaternion_matrix(q: [f64; 4]) -> Result<Mat3, GeoError> {
     // TKFRAM first calls VHATG, then Q2M sharpens the normalized products.
-    let maximum = q.iter().map(|x| x.abs()).fold(0.0, f64::max);
-    let magnitude = if maximum == 0.0 {
-        0.0
-    } else {
-        let mut sum = 0.0;
-        for x in q {
-            let a = x / maximum;
-            sum += a * a;
-        }
-        maximum * sum.sqrt()
-    };
-    let q = if magnitude == 0.0 {
+    let magnitude = super::quaternion::norm4(q);
+    let unit = if magnitude == 0.0 {
         [0.0; 4]
     } else {
         q.map(|x| x / magnitude)
     };
-    let (mut q01, mut q02, mut q03) = (q[0] * q[1], q[0] * q[2], q[0] * q[3]);
-    let (mut q12, mut q13, mut q23) = (q[1] * q[2], q[1] * q[3], q[2] * q[3]);
-    let (mut q1s, mut q2s, mut q3s) = (q[1] * q[1], q[2] * q[2], q[3] * q[3]);
-    let l2 = q[0] * q[0] + q1s + q2s + q3s;
-    if l2 != 1.0 && l2 != 0.0 {
-        let sharp = 1.0 / l2;
-        q01 *= sharp;
-        q02 *= sharp;
-        q03 *= sharp;
-        q12 *= sharp;
-        q13 *= sharp;
-        q23 *= sharp;
-        q1s *= sharp;
-        q2s *= sharp;
-        q3s *= sharp;
-    }
-    Ok([
-        [
-            1.0 - (q2s + q3s) * 2.0,
-            (q12 - q03) * 2.0,
-            (q13 + q02) * 2.0,
-        ],
-        [
-            (q12 + q03) * 2.0,
-            1.0 - (q1s + q3s) * 2.0,
-            (q23 - q01) * 2.0,
-        ],
-        [
-            (q13 - q02) * 2.0,
-            (q23 + q01) * 2.0,
-            1.0 - (q1s + q2s) * 2.0,
-        ],
-    ])
+    Ok(super::quaternion::q2m(unit))
 }
 
 /// Source SHARPR, followed by TKFRAM's input-column handedness checks.

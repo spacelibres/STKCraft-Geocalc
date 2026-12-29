@@ -51,6 +51,15 @@ Use docs/NUMERICS.md for the opt-in variables. Never rewrite controls to
 make a failure disappear. Report mismatches by input, field and raw bits.
 Keep reproducibility, native parity and NASA display equality separate.
 
+## Quaternion scaling
+
+Read `geocalc://quaternion-scale`. Compare `ck_scale`, `ck_rescaled`
+and `ck_buffers` with all features. Keep the original 72 native
+controls, the checked refusals and explicit rescaled results separate.
+Run the `scaling_tests` unit suite for exponents and packet derivatives.
+Report SCI-025 as FAIL for unrestricted native inputs even if all
+rescaled rotations agree. Never change policy to hide a discrepancy.
+
 ## Direction angle checks
 
 Run `cargo test --locked --test direction_angles` and
