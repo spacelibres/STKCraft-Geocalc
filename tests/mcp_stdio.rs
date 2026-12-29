@@ -499,6 +499,12 @@ fn mcp_spatial_probes_preserve_native_bits_and_misses() {
     assert_eq!(replies.len(), 10);
     let result = |i: usize| &replies[i]["result"]["structuredContent"];
     assert_eq!(result(1)["version"], env!("CARGO_PKG_VERSION"));
+    let web: Value = serde_json::from_str(include_str!("../web/lib/release.json")).unwrap();
+    assert_eq!(
+        web["version"],
+        result(1)["version"],
+        "web and MCP engine versions must agree"
+    );
     for (i, reply) in replies.iter().enumerate().take(7).skip(2) {
         assert_eq!(result(i)["profiles"], *result(1), "{reply:?}");
     }
